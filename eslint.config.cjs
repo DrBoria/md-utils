@@ -2,13 +2,12 @@
 // this file `packages/utils/**` was the one folder no config covered — the very
 // folder `utils-uniqueness` scans as its reference set.
 //
-// Shared configs are required BY PATH, like every other package (see
-// `packages/sections/eslint.config.cjs`): the devDependency on `@md/eslint` would
-// otherwise close the turbo build graph into a cycle.
+// Shared configs come from the `@md/eslint` devDependency (the repository is
+// standalone, there is no sibling `packages/eslint` to require by path).
 "use strict";
 
-const baseConfig = require("../eslint/base.js");
-const productsConfig = require("../eslint/products.js");
+const baseConfig = require("@md/eslint/base");
+const productsConfig = require("@md/eslint/products");
 
 module.exports = [
   ...baseConfig,

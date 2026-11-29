@@ -1,0 +1,20 @@
+# Dependencies and build output
+node_modules
+dist
+.turbo
+coverage
+*.tsbuildinfo
+
+# Generated reports / artifacts
+reports
+.artifacts
+
+# Tool metadata, not project source
+.agent
+.serena
+
+# Changelogs are written by changesets
+CHANGELOG.md
+
+# Lockfile
+pnpm-lock.yaml
