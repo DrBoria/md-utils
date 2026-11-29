@@ -89,25 +89,6 @@ const hasMarker = (dir: string, markerSet: Set<string>, requirePackageJson: bool
 // Walk up from `startDir` to the first directory carrying one of `markers`;
 // `null` when the filesystem root is reached without a hit. Pure: the start
 // directory is an argument, never the cwd, and nothing is cached or written.
-//
-// A workspace package may carry a marker of its own (a nested repository, a
-// submodule): that directory is still INSIDE the repository that lints it, so
-// the walk-up prefers the first marked directory that declares the workspace
-// (`pnpm-workspace.yaml`, `lerna.json`, `nx.json`, `turbo.json`, or `workspaces`
-// in its package.json) over the nearest marked one. Without such a directory
-// anywhere above, the nearest marker is the root, as it always was.
-const WORKSPACE_MARKERS: readonly string[] = ["pnpm-workspace.yaml", "pnpm-workspace.yml", "lerna.json", "nx.json", "turbo.json"];
-
-const declaresWorkspace = (dir: string): boolean => {
-	if (WORKSPACE_MARKERS.some((name) => fs.existsSync(path.join(dir, name)))) return true;
-	try {
-		const pkg = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8")) as { workspaces?: unknown };
-		return pkg.workspaces !== undefined && pkg.workspaces !== null;
-	} catch {
-		return false;
-	}
-};
-
 const findRepoRoot = (
 	startDir: string,
 	markers: readonly string[] = DEFAULT_ROOT_MARKERS,
@@ -115,14 +96,10 @@ const findRepoRoot = (
 ): string | null => {
 	const markerSet = new Set(markers);
 	let dir = path.resolve(startDir);
-	let nearest: string | null = null;
 	for (;;) {
-		if (hasMarker(dir, markerSet, requirePackageJson)) {
-			if (declaresWorkspace(dir)) return dir;
-			nearest ??= dir;
-		}
+		if (hasMarker(dir, markerSet, requirePackageJson)) return dir;
 		const parent = path.dirname(dir);
-		if (parent === dir) return nearest;
+		if (parent === dir) return null;
 		dir = parent;
 	}
 };
