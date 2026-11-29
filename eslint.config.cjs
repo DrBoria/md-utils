@@ -2,12 +2,11 @@
 // this file `packages/utils/**` was the one folder no config covered — the very
 // folder `utils-uniqueness` scans as its reference set.
 //
-// Shared configs come from the `@md/eslint` devDependency (the repository is
+// Shared configs come from the `@md/config` devDependency (the repository is
 // standalone, there is no sibling `packages/eslint` to require by path).
 "use strict";
 
-const baseConfig = require("@md/eslint/base");
-const productsConfig = require("@md/eslint/products");
+const { base: baseConfig, products: productsConfig } = require("@md/config/eslint");
 
 module.exports = [
   ...baseConfig,
