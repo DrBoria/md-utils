@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Nothing yet._
 
+## [0.0.4] - 2026-11-30
+
+### Fixed
+
+- `./node/index-cache` — a tool fingerprint no longer depends on how the root is spelled: the code and tsconfig hashes spell every file relative to the root (with `/`), folded to one case on Windows. The same index is now `ready` for a CLI started from `C:\\…` and a lint server started from `c:\\…` (before: `uniqueness index is not built or is out of date` on every file).
+
 ## [0.0.3] - 2026-11-29
 
 ### Fixed

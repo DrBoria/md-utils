@@ -11,6 +11,7 @@ import {
 	planSection,
 	pruneSection,
 	resolveIndexFile,
+	snapshotKey,
 	toolFingerprint,
 	writeSection,
 } from "../node/index-cache";
@@ -618,5 +619,33 @@ describe("pruning the records of files that are gone", () => {
 		expect(reopened.paths()).toEqual([]);
 		expect(reopened.stats().records).toBe(0);
 		expect(reopened.stats().tombstones).toBe(0);
+	});
+});
+
+describe("a fingerprint does not depend on how the root is spelled", () => {
+	it("spells a file relative to its root, with slashes, and folds case on Windows", () => {
+		const root = path.join(os.tmpdir(), "tool-root");
+		const file = path.join(root, "dist", "parser", "index.js");
+
+		expect(snapshotKey(root, file, "linux")).toBe("dist/parser/index.js");
+		expect(snapshotKey(root, file, "win32")).toBe("dist/parser/index.js");
+		// Windows: the same file reached under another spelling of the root and of a folder.
+		expect(snapshotKey(root, path.join(os.tmpdir(), "TOOL-ROOT", "dist", "Parser", "INDEX.js"), "win32")).toBe("dist/parser/index.js");
+		// Linux: another case is another directory, and a file outside the root is spelled by its name.
+		expect(snapshotKey(root, path.join(os.tmpdir(), "TOOL-ROOT", "dist", "Parser", "INDEX.js"), "linux")).toBe("INDEX.js");
+	});
+
+	it("gives two copies of one tree at two places the same code hash", () => {
+		const one = fs.mkdtempSync(path.join(os.tmpdir(), "utils-copy-one-"));
+		const two = fs.mkdtempSync(path.join(os.tmpdir(), "utils-copy-two-"));
+		scratch.push(one, two);
+		for (const dir of [one, two]) {
+			fs.mkdirSync(path.join(dir, "dist"));
+			fs.writeFileSync(path.join(dir, "dist", "a.js"), "same");
+			fs.writeFileSync(path.join(dir, "dist", "b.js"), "bytes");
+		}
+
+		expect(hashSnapshot([one], [".js"])).toBe(hashSnapshot([two], [".js"]));
+		expect(hashSnapshot([path.join(one, "dist")], [".js"])).toBe(hashSnapshot([path.join(two, "dist")], [".js"]));
 	});
 });

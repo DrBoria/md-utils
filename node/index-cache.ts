@@ -245,6 +245,20 @@ const hashFileContent = (file: string, buffer: Buffer): string => {
 	return hash.digest("hex");
 };
 
+// A file as a fingerprint spells it: relative to the root it was listed under and
+// with `/` between the folders. The SAME directory reaches a tool under two
+// spellings on Windows — `C:\\…` from a shell, `c:\\…` from an editor — and a hash
+// taken over the absolute string would call the index built by one of them
+// foreign to the other. Relative to the root the spelling of the root is gone;
+// on Windows, where the file system itself ignores case, the rest is folded too.
+const snapshotKey = (root: string, file: string, platform: string = process.platform): string => {
+	const fold = (text: string): string => (platform === "win32" ? text.toLowerCase() : text);
+	const rel = path.relative(fold(root), fold(file));
+	const key = rel === "" || rel.startsWith("..") ? path.basename(file) : rel;
+
+	return fold(key.split(path.sep).join("/"));
+};
+
 const statLine = (file: string): string => {
 	try {
 		const stat = fs.statSync(file);
@@ -262,13 +276,14 @@ const statLine = (file: string): string => {
 // artifacts a run writes (catalogs, reports) would change the hash that decides
 // whether those artifacts are still valid.
 const hashSnapshot = (dirs: readonly string[], exts?: readonly string[]): string => {
+	const root = dirs[0] ?? "";
 	const files: string[] = [];
 	for (const dir of dirs) listFiles(dir, files);
 	const wanted = exts ? files.filter((file) => exts.includes(path.extname(file))) : files;
 	wanted.sort();
 	const buffer = Buffer.allocUnsafe(HASH_CHUNK);
 	const lines: string[] = [];
-	for (const file of wanted) lines.push(`${file}\u0000${hashFileContent(file, buffer)}\n`);
+	for (const file of wanted) lines.push(`${snapshotKey(root, file)}\u0000${hashFileContent(file, buffer)}\n`);
 
 	return digest(lines.join(""));
 };
@@ -282,8 +297,9 @@ const hashTsConfigs = (root: string): string => {
 	const files: string[] = [];
 	listFiles(root, files);
 	const configs = files.filter((file) => TS_CONFIG.test(path.basename(file))).sort();
+	const lines = configs.map((file) => statLine(file).replace(/^.*\u0000/, `${snapshotKey(root, file)}\u0000`));
 
-	return digest(configs.map(statLine).join(""));
+	return digest(lines.join(""));
 };
 
 // package version : config hash : code hash — the three inputs that can change
@@ -762,6 +778,7 @@ export {
 	hashJson,
 	hashSnapshot,
 	hashTsConfigs,
+	snapshotKey,
 	openIndexSection,
 	planSection,
 	pruneSection,
