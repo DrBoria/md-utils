@@ -1716,8 +1716,15 @@ class JsonlFileIndex implements FileIndex {
 			} finally {
 				fs.closeSync(fd);
 			}
+			// The copy loop above is the last reader of the OLD inode, and its descriptor goes
+			// before the swap: Windows fails a rename with EPERM while the file being replaced
+			// is still open (Linux/macOS accept it, which is why this cannot be left to chance).
+			this.closeReader();
 			fs.renameSync(tmp, this.file);
 		} catch (error) {
+			// No descriptor of this handle may outlive a rewrite that did not replace the file:
+			// the reader still names the inode the re-read below is about to re-open.
+			this.closeReader();
 			// The loop has already moved the offsets of the records it copied to the layout
 			// of `<file>.tmp` while the real file was NOT renamed over: a flush() trusting
 			// those offsets would rewrite bytes that belong to somebody else's lines.
@@ -2047,6 +2054,8 @@ class JsonlFileIndex implements FileIndex {
 		};
 		try {
 			fs.writeFileSync(tmp, JSON.stringify(toc));
+			// No descriptor of the destination is ever cached here (loadToc() reads the sidecar
+			// whole with readFileSync), so this rename replaces a file nobody holds open.
 			fs.renameSync(tmp, file);
 			this.tocSeal = seal;
 		} catch {

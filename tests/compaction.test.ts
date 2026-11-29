@@ -423,3 +423,84 @@ describe("tombstones", () => {
 		expect(reopened.stats().records).toBe(1);
 	});
 });
+
+// A rename over a file whose descriptor is still open is what Windows refuses with
+// EPERM (`rename '…file-index.jsonl.tmp' -> '…file-index.jsonl'`); Linux and macOS
+// accept it, so the failure cannot be reproduced by calling rename here. What IS
+// observable on every platform is the invariant that fails first: at the moment a
+// watched file is replaced, this handle holds no descriptor of it for reading.
+//
+// Descriptors opened for READING a watched file are tracked by number (openSync "r"
+// adds, closeSync removes); every rename records how many of them were still open on
+// its destination.
+const trackReadersAtRename = (
+	watched: string[],
+): { renames: { to: string; openReaders: number }[]; openReaders: Map<string, Set<number>> } => {
+	const openReaders = new Map<string, Set<number>>(watched.map((target) => [target, new Set<number>()]));
+	const renames: { to: string; openReaders: number }[] = [];
+	const realOpen = fs.openSync.bind(fs);
+	const realClose = fs.closeSync.bind(fs);
+	const realRename = fs.renameSync.bind(fs);
+	vi.spyOn(fs, "openSync").mockImplementation(((target: fs.PathLike, flags?: string | number, mode?: fs.Mode) => {
+		const fd = realOpen(target, flags, mode);
+		const readers = openReaders.get(String(target));
+		if (readers !== undefined && flags === "r") readers.add(fd);
+
+		return fd;
+	}) as typeof fs.openSync);
+	vi.spyOn(fs, "closeSync").mockImplementation((fd: number) => {
+		for (const readers of openReaders.values()) readers.delete(fd);
+		realClose(fd);
+	});
+	vi.spyOn(fs, "renameSync").mockImplementation(((from: fs.PathLike, to: fs.PathLike) => {
+		renames.push({ to: String(to), openReaders: openReaders.get(String(to))?.size ?? 0 });
+		realRename(from, to);
+	}) as typeof fs.renameSync);
+
+	return { renames, openReaders };
+};
+
+describe("replacing the index file", () => {
+	it("rewrite closes the read descriptor before the rename", () => {
+		const { root, file } = stand();
+		write(root, "a.ts", "a\n");
+		const seeded = openIndex({ root, file });
+		seeded.section<string>("tool").set("a.ts", "y".repeat(40));
+		seeded.flush();
+
+		// A fresh handle: this read comes out of the line on disk, so the file is open
+		// for reading and its descriptor is cached (openSource), which is the state the
+		// rewrite meets when it copies the old lines into `<file>.tmp`.
+		const index = openIndex({ root, file });
+		const { renames, openReaders } = trackReadersAtRename([file, `${file}.toc.json`]);
+		expect(index.section<string>("tool").get("a.ts")).toBe("y".repeat(40));
+		expect(openReaders.get(file)?.size).toBe(1);
+
+		index.compact();
+
+		// The rewrite replaced the file (the copy loop has already run by then) and the
+		// descriptor it read the old inode with was gone at that moment: on Windows it is
+		// the open descriptor, not the rename, that fails.
+		expect(renames.map((rename) => rename.to)).toContain(file);
+		expect(renames.filter((rename) => rename.openReaders > 0)).toEqual([]);
+		// And the rewrite still carried the record over from the old inode.
+		expect(openIndex({ root, file }).section<string>("tool").get("a.ts")).toBe("y".repeat(40));
+	});
+
+	it("the toc sidecar rename replaces a file nobody holds open", () => {
+		const { root, file } = stand();
+		const sidecar = `${file}.toc.json`;
+		write(root, "a.ts", "a\n");
+		const index = openIndex({ root, file });
+		const { renames, openReaders } = trackReadersAtRename([file, sidecar]);
+		index.section<string>("tool").set("a.ts", "v".repeat(120));
+		index.flush();
+
+		// loadToc() reads the sidecar whole with readFileSync, so no descriptor of it is
+		// ever cached and the rename at the end of a write replaces a file nobody holds
+		// open. The test pins that shape instead of trusting it.
+		expect(renames.map((rename) => rename.to)).toContain(sidecar);
+		expect(openReaders.get(sidecar)?.size).toBe(0);
+		expect(renames.filter((rename) => rename.to === sidecar && rename.openReaders > 0)).toEqual([]);
+	});
+});

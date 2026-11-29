@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+_Nothing yet._
+
 ### Added
 
 - `./math` (`clamp01`, `saturate`, `ratio`, `atLeast`), `./format` (`percent`,
@@ -35,6 +37,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `uniqueSortedLines`, `pctLabel`, `MIN_CORRESPONDENCE`, the `./evidence/display`
   and `./evidence/accumulate` modules and the `DEFAULT_RUN_DECAY` default — the
   arithmetic stayed, the policy went to the consumers.
+
+  (`rename '…file-index.jsonl.tmp' -> '…file-index.jsonl'`). The cached read
+  descriptor is now closed before the rename, and a failed rewrite closes it too.
+
+## [0.0.3] - 2026-11-29
+
+### Fixed
+
+- `./node/file-index` — the index rewrite kept the old file open across the
+  rename that replaces it, which fails with `EPERM` on Windows
+ (the read descriptor is closed before `renameSync`, on every write path).
+
+## [0.0.2] - 2026-11-29
+
+- Registry release of the 0.0.2 code (no changelog entry was written at the time).
 
 ## [0.0.1] - 2026-11-24
 
