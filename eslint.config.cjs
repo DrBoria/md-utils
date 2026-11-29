@@ -7,6 +7,11 @@
 "use strict";
 
 const { base: baseConfig, products: productsConfig } = require("@md-code/config/eslint");
+const path = require("node:path");
+  // The scan scope of the repository this package lives in comes from the ONE place
+  // it is stated — the root `eslint.config.cjs` — so `eslint .` here skips exactly
+  // what a repo-wide run skips. Never a copy.
+  const repositoryConfig = require(path.resolve(__dirname, "..", "..", "eslint.config.cjs"));
 
 module.exports = [
   ...baseConfig,
@@ -37,5 +42,12 @@ module.exports = [
       },
     },
   },
-  ...productsConfig,
+  // The uniqueness rules anchor their root on the nearest `.git` above the linted
+  // file — and this package is a repository of its own, so that would be THIS
+  // folder, not the monorepo whose `.turbo/md-code/file-index.jsonl` they read. The
+  // monorepo root is therefore stated here, in the package's ESLint config: two
+  // levels above this file.
+  // The repository scope, from the root config.
+  { ignores: repositoryConfig.ignores },
+  ...productsConfig.configure({ root: path.resolve(__dirname, "..", "..") }),
 ];

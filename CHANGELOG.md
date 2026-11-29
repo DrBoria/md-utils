@@ -17,6 +17,9 @@ _Nothing yet._
   rename that replaces it, which fails with `EPERM` on Windows
  (the read descriptor is closed before `renameSync`, on every write path).
 
+### Changed
+
+- The package's ESLint config takes the scan scope and the monorepo root from the repository config (`eslint.config.cjs` two levels up) — this package is a repository of its own.
 ## [0.0.2] - 2026-11-29
 
 ### Added
