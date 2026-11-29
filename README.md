@@ -14,6 +14,14 @@ in the consumer's own module on top of these primitives — `@md-code/utils`
 answers "how much of `matched` out of `total`", the consumer answers "and is 0.8
 enough to call it a match".
 
+## Install
+
+```bash
+npm i @md-code/utils
+```
+
+ESM only (`"type": "module"`), Node 18 or newer. No runtime dependencies.
+
 ```
 packages/utils
 ├── index.ts            legacy single entry (kept for existing imports)
@@ -155,8 +163,8 @@ import { debounce } from "@md-code/utils/function"; // or "@md-code/utils/deboun
 first published version exported (`getDateFromNow`, `mergeDeep`, `isObject`,
 `debounce`, `page`, `withPagination`, the five text case helpers, the similarity
 functions). New code imports a folder. The `./debounce` and `./withPagination`
-subpaths are the original ones and stay as aliases of `./function/debounce` and
-`./collection/page`.
+subpaths are the original ones and stay as aliases of the `debounce` export of
+`./function` and the `page` export of `./collection`.
 
 Two React-flavoured exports left this package:
 
@@ -172,3 +180,10 @@ Two React-flavoured exports left this package:
 
 Every example above uses product words only to show a shape; none of them is
 known to this package.
+
+---
+
+## Repository
+
+- GitHub: <https://github.com/DrBoria/md-utils>
+- Licence: Apache-2.0 (`LICENSE`).
