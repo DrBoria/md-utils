@@ -112,4 +112,27 @@ describe("findRepoRoot", () => {
 		write(root, "package.json", "{}\n");
 		expect(findRepoRoot(nested, [".git"], { requirePackageJson: true })).toBe(root);
 	});
+
+	it("prefers the marked directory that declares the workspace over a nested repository", () => {
+		const root = stand();
+		fs.mkdirSync(path.join(root, ".git"));
+		write(root, "pnpm-workspace.yaml", "packages:\n  - \"packages/*\"\n");
+		// The package is its own repository (a nested clone), still linted by the workspace.
+		const nested = path.join(root, "packages", "sections");
+		fs.mkdirSync(path.join(nested, ".git"), { recursive: true });
+		write(root, "packages/sections/package.json", "{\n  \"name\": \"@example/sections\"\n}\n");
+		write(root, "packages/sections/src/index.ts", "export {}\n");
+
+		expect(findRepoRoot(path.join(nested, "src"))).toBe(root);
+
+		// Without a workspace above, the nearest marker stays the root.
+		const alone = stand();
+		fs.mkdirSync(path.join(alone, ".git"));
+		write(alone, "package.json", "{\n  \"workspaces\": []\n}\n");
+		const inner = path.join(alone, "vendor", "lib");
+		fs.mkdirSync(path.join(inner, ".git"), { recursive: true });
+		expect(findRepoRoot(inner)).toBe(alone);
+		fs.rmSync(path.join(alone, "package.json"));
+		expect(findRepoRoot(inner)).toBe(inner);
+	});
 });

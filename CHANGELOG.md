@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `findRepoRoot` (`./node/files`): the root is the first marked directory that declares the
+  workspace (`pnpm-workspace.yaml`, `lerna.json`, `nx.json`, `turbo.json`, `workspaces` in
+  `package.json`), not the nearest `.git` — a workspace package that is its own repository
+  (a nested clone, a submodule) is still linted by the workspace that holds it. Without a
+  workspace above, the nearest marker stays the root.
+
 ### Added
 
 - `./math` (`clamp01`, `saturate`, `ratio`, `atLeast`), `./format` (`percent`,
