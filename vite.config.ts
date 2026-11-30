@@ -35,6 +35,8 @@ export default defineConfig({
 				"node/files": resolve(rootDir, "node/files.ts"),
 				"node/json": resolve(rootDir, "node/json.ts"),
 				"node/logger": resolve(rootDir, "node/logger.ts"),
+				"node/memory": resolve(rootDir, "node/memory.ts"),
+				"node/chunk": resolve(rootDir, "node/chunk.ts"),
 			},
 			formats: ["es"],
 			fileName: (_format, entryName) => `${entryName}.js`,

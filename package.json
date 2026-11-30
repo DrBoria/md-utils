@@ -130,6 +130,16 @@
 			"import": "./dist/node/logger.js",
 			"default": "./dist/node/logger.js"
 		},
+		"./node/memory": {
+			"types": "./dist/types/node/memory.d.ts",
+			"import": "./dist/node/memory.js",
+			"default": "./dist/node/memory.js"
+		},
+		"./node/chunk": {
+			"types": "./dist/types/node/chunk.d.ts",
+			"import": "./dist/node/chunk.js",
+			"default": "./dist/node/chunk.js"
+		},
 		"./logger": {
 			"types": "./dist/types/node/logger.d.ts",
 			"import": "./dist/node/logger.js",
@@ -197,6 +207,12 @@
 			],
 			"node/json": [
 				"./dist/types/node/json.d.ts"
+			],
+			"node/memory": [
+				"./dist/types/node/memory.d.ts"
+			],
+			"node/chunk": [
+				"./dist/types/node/chunk.d.ts"
 			],
 			"node/logger": [
 				"./dist/types/node/logger.d.ts"
