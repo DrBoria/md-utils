@@ -177,6 +177,30 @@ const resolveIndexFile = (args: { root: string; option?: string | boolean | null
 	return path.isAbsolute(value) ? value : path.resolve(root, value);
 };
 
+// The one place the index path is DECIDED when the config names no path: the reports
+// folder the project has, never a cache directory of ours. A project without turbo has
+// no `.turbo`, so a default that points there is a path nobody asked for — the brief for
+// this seam is "the reports folder the caller passed". Written once, here, so the warm
+// run, the CLI and the rules cannot disagree about the file they read and write.
+const INDEX_SUBDIR = "index/file-index.jsonl";
+
+// Priority: the explicit option (including `false`/`"off"`, which turn the index off),
+// then `<exportDir>/index/file-index.jsonl`, then a configuration ERROR with the words a
+// human can act on. `null` means off, a string is the file.
+const indexPathOf = (args: {
+	root: string;
+	indexPath?: string | boolean | null;
+	exportDir?: string | boolean | null;
+}): string | null => {
+	const blocked = (value: unknown): boolean =>
+		value !== undefined && value !== null && !(typeof value === "string" && value.trim().length === 0);
+	if (blocked(args.indexPath)) return resolveIndexFile({ root: args.root, option: args.indexPath as string | boolean });
+	const dir = typeof args.exportDir === "string" ? args.exportDir.trim().replace(/[\\/]+$/, "") : "";
+	if (dir.length > 0) return resolveIndexFile({ root: args.root, option: `${dir}/${INDEX_SUBDIR}` });
+
+	throw new Error("no index path: set `indexPath` or `exportDir` in the ESLint config");
+};
+
 // Key order is the caller's business only in that it must not matter: two runs of
 // the same config must hash the same, however the options object was built.
 const stableJson = (value: Json): string => {
@@ -778,6 +802,7 @@ export {
 	hashJson,
 	hashSnapshot,
 	hashTsConfigs,
+	indexPathOf,
 	snapshotKey,
 	openIndexSection,
 	planSection,

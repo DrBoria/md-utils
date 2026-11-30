@@ -125,6 +125,11 @@
 			"import": "./dist/node/json.js",
 			"default": "./dist/node/json.js"
 		},
+		"./node/eslint-config": {
+			"types": "./dist/types/node/eslint-config.d.ts",
+			"import": "./dist/node/eslint-config.js",
+			"default": "./dist/node/eslint-config.js"
+		},
 		"./node/logger": {
 			"types": "./dist/types/node/logger.d.ts",
 			"import": "./dist/node/logger.js",
@@ -207,6 +212,9 @@
 			],
 			"node/json": [
 				"./dist/types/node/json.d.ts"
+			],
+			"node/eslint-config": [
+				"./dist/types/node/eslint-config.d.ts"
 			],
 			"node/memory": [
 				"./dist/types/node/memory.d.ts"

@@ -7,6 +7,7 @@ import {
 	forgetIndexes,
 	hashJson,
 	hashSnapshot,
+	indexPathOf,
 	openIndexSection,
 	planSection,
 	pruneSection,
@@ -153,6 +154,37 @@ describe("where the index is", () => {
 			expect(resolveIndexFile({ root: "/repo", option })).toBeNull();
 		}
 		expect(resolveIndexFile({ root: "/repo", option: false })).toBeNull();
+	});
+});
+
+// The path a config that names NO index gets: the reports folder the project already has,
+// never a cache directory of ours (`indexPathOf`). This is what `products.configure`
+// derives from the `exportDir` it was passed, so the two halves have one rule.
+describe("where the index is when the config names no path", () => {
+	it("takes the explicit path first, absolute or root-relative", () => {
+		expect(indexPathOf({ root: "/repo", indexPath: "reports/index/file-index.jsonl", exportDir: "out" })).toBe(
+			path.resolve("/repo/reports/index/file-index.jsonl"),
+		);
+		expect(indexPathOf({ root: "/repo", indexPath: "/elsewhere/idx.jsonl" })).toBe("/elsewhere/idx.jsonl");
+	});
+
+	it("puts it in the reports folder, and does not double the slash", () => {
+		expect(indexPathOf({ root: "/repo", exportDir: "reports" })).toBe(path.resolve("/repo/reports/index/file-index.jsonl"));
+		expect(indexPathOf({ root: "/repo", exportDir: "reports/" })).toBe(path.resolve("/repo/reports/index/file-index.jsonl"));
+	});
+
+	it("keeps an index that was turned off as off, whatever the export folder says", () => {
+		for (const indexPath of [false, "off"] as const) expect(indexPathOf({ root: "/repo", indexPath, exportDir: "reports" })).toBeNull();
+	});
+
+	it("says what is missing when the config names neither — this is the error, not a `.turbo` guess", () => {
+		for (const exportDir of [undefined, false, "", "  "] as const) {
+			expect(() => indexPathOf({ root: "/repo", exportDir })).toThrow("no index path: set `indexPath` or `exportDir` in the ESLint config");
+		}
+	});
+
+	it("an empty `indexPath` falls through to the reports folder instead of meaning `off`", () => {
+		expect(indexPathOf({ root: "/repo", indexPath: "", exportDir: "reports" })).toBe(path.resolve("/repo/reports/index/file-index.jsonl"));
 	});
 });
 

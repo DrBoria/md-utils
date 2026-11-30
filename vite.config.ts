@@ -34,6 +34,7 @@ export default defineConfig({
 				"node/index-warm": resolve(rootDir, "node/index-warm.ts"),
 				"node/files": resolve(rootDir, "node/files.ts"),
 				"node/json": resolve(rootDir, "node/json.ts"),
+				"node/eslint-config": resolve(rootDir, "node/eslint-config.ts"),
 				"node/logger": resolve(rootDir, "node/logger.ts"),
 				"node/memory": resolve(rootDir, "node/memory.ts"),
 				"node/chunk": resolve(rootDir, "node/chunk.ts"),
