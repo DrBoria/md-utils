@@ -1,4 +1,4 @@
-// The catalogue lives in README.md. This file is the historical single entry:
+// The list of names lives in README.md. This file is the historical single entry:
 // every name below is also reachable through its own subpath, and the folders
 // behind those subpaths do not need this file.
 export { normalizeTypeString, typeTokens, tokenDice, typeSimilarity, stringSimilarity } from "./similarity/index";

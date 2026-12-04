@@ -22,7 +22,7 @@
 //   · the denominator is the same set the score uses, because applicability is
 //     reported per group and a group that observed nothing leaves the
 //     denominator exactly as it does in the score.
-// Therefore `bound < floor` ⇒ `confidence < floor` ⇒ no tier can be reported.
+// Therefore `bound < floor` ⇒ `confidence < floor` ⇒ no report is warranted.
 //
 // What is deliberately NOT here: which groups exist, their weights, the floor,
 // and what "applicable" means — all of that is the caller's policy. This module

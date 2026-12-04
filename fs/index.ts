@@ -1,0 +1,11 @@
+// The single entry of `@md-code/utils/fs`: the filesystem primitives, one meaning
+// per module. Every scope (extensions, ignored folders, root markers) is an
+// argument — nothing here decides a policy for the caller.
+export { canonicalRoot } from "./canonical-root";
+export { ensureDir } from "./ensure-dir";
+export { findRepoRoot } from "./find-repo-root";
+export { readSource } from "./read-source";
+export { relPosix } from "./rel-posix";
+export { walk } from "./walk";
+export { writeFileAtomic } from "./write-file-atomic";
+export type { FindRepoRootOptions, WalkOptions } from "./types";

@@ -3,8 +3,12 @@
 //
 // The rule this package follows: a folder is one kind of work, its subpath is
 // the only way in, and importing a folder must not pull a NEIGHBOUR folder (or a
-// bare package, or React) along. This script walks the source graph of every
-// declared subpath and fails when a subpath reaches outside its own folder.
+// bare package, or React) along. One exception, an OPTIONAL PEER loaded lazily
+// at the moment it is needed: `typescript`, which `import-graph` requires
+// through `createRequire` and a type-only import when someone parses a file. It
+// is not a dependency of this package and does not reach a consumer that does
+// not ask for the parser. This script walks the source graph of every declared
+// subpath and fails when a subpath reaches outside its own folder.
 //
 //   node scripts/check-subpaths.mjs          # source graph
 //   node scripts/check-subpaths.mjs --built  # also imports each built subpath
@@ -60,6 +64,21 @@ const reach = (file) => {
 	return [...seen];
 };
 
+/** Bare specifiers allowed inside the node domain: builtins, and the lazily loaded peer. */
+const OPTIONAL_PEERS = new Set(["typescript", "playwright"]);
+
+// A bare specifier that names THIS package (`@md-code/utils`, `@md-code/utils/collection`)
+// is an internal subpath, not a foreign dependency: the same package's own door is
+// open to the node domain, which is a kit of reusable pieces rather than one domain
+// of its own.
+const selfSubpath = (specifier) => specifier === pkg.name || specifier.startsWith(`${pkg.name}/`);
+
+/**
+ * A folder that IS the node domain: its single barrel is the only way in, and its
+ * modules may reach `node:*` without a `node/` subpath of their own.
+ */
+const NODE_ONLY_FOLDERS = new Set(["fs", "logger", "process", "index", "import-graph", "tests"]);
+
 /** The bare specifiers `file` reaches (must be none, or `node:` from ./node only). */
 const bareSpecifiers = (file, files) => {
 	const found = new Set();
@@ -84,10 +103,16 @@ for (const subpath of subpaths) {
 	const escaped = files.filter((file) => !file.startsWith(folder + sep) && file !== folder);
 	const bare = bareSpecifiers(source, files);
 	// `node:*` is allowed inside the node domain only. The test follows the
-	// domain folder, not the subpath name, because a top-level alias (`./logger`)
-	// may point at a file that lives in it.
-	const domain = source.slice(root.length + 1).split(sep)[0];
-	const allowedBare = domain === "node" ? bare.every((name) => name.startsWith("node:")) : bare.length === 0;
+	// domain path, not the subpath name, because a top-level alias (`./logger`)
+	// may point at a file that lives in it. A nested node domain counts too: a
+	// category's Node-only files live under `chain/node/…` (a folder) or are
+	// exposed by its `chain/node.ts` barrel (a file).
+	const segments = source.slice(root.length + 1).split(sep);
+	const inNodeDomain =
+		segments.some((segment) => segment === "node" || segment === "node.ts") || NODE_ONLY_FOLDERS.has(segments[0]);
+	const allowedBare = inNodeDomain
+		? bare.every((name) => name.startsWith("node:") || selfSubpath(name) || OPTIONAL_PEERS.has(name))
+		: bare.length === 0;
 	const ok = escaped.length === 0 && allowedBare;
 	if (!ok) failures += 1;
 	rows.push({

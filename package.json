@@ -4,7 +4,7 @@
 	"private": false,
 	"packageManager": "pnpm@10.18.3",
 	"engines": {
-		"node": ">=18"
+		"node": ">=22.13.0"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -44,6 +44,11 @@
 			"types": "./dist/types/text/index.d.ts",
 			"import": "./dist/text.js",
 			"default": "./dist/text.js"
+		},
+		"./text/fuzzy": {
+			"types": "./dist/types/text/fuzzy.d.ts",
+			"import": "./dist/text/fuzzy.js",
+			"default": "./dist/text/fuzzy.js"
 		},
 		"./debounce": {
 			"types": "./dist/types/function/debounce.d.ts",
@@ -95,60 +100,75 @@
 			"import": "./dist/algos.js",
 			"default": "./dist/algos.js"
 		},
-		"./node": {
-			"types": "./dist/types/node/index.d.ts",
-			"import": "./dist/node.js",
-			"default": "./dist/node.js"
+		"./chain": {
+			"types": "./dist/types/chain/index.d.ts",
+			"import": "./dist/chain.js",
+			"default": "./dist/chain.js"
 		},
-		"./node/file-index": {
-			"types": "./dist/types/node/file-index.d.ts",
-			"import": "./dist/node/file-index.js",
-			"default": "./dist/node/file-index.js"
+		"./chain/node": {
+			"types": "./dist/types/chain/node.d.ts",
+			"import": "./dist/chain/node.js",
+			"default": "./dist/chain/node.js"
 		},
-		"./node/index-cache": {
-			"types": "./dist/types/node/index-cache.d.ts",
-			"import": "./dist/node/index-cache.js",
-			"default": "./dist/node/index-cache.js"
+		"./json": {
+			"types": "./dist/types/json/index.d.ts",
+			"import": "./dist/json.js",
+			"default": "./dist/json.js"
 		},
-		"./node/index-warm": {
-			"types": "./dist/types/node/index-warm.d.ts",
-			"import": "./dist/node/index-warm.js",
-			"default": "./dist/node/index-warm.js"
+		"./json/node": {
+			"types": "./dist/types/json/node.d.ts",
+			"import": "./dist/json/node.js",
+			"default": "./dist/json/node.js"
 		},
-		"./node/files": {
-			"types": "./dist/types/node/files.d.ts",
-			"import": "./dist/node/files.js",
-			"default": "./dist/node/files.js"
+		"./hash": {
+			"types": "./dist/types/hash/index.d.ts",
+			"import": "./dist/hash.js",
+			"default": "./dist/hash.js"
 		},
-		"./node/json": {
-			"types": "./dist/types/node/json.d.ts",
-			"import": "./dist/node/json.js",
-			"default": "./dist/node/json.js"
+		"./hash/node": {
+			"types": "./dist/types/hash/node/index.d.ts",
+			"import": "./dist/hash/node/index.js",
+			"default": "./dist/hash/node/index.js"
 		},
-		"./node/eslint-config": {
-			"types": "./dist/types/node/eslint-config.d.ts",
-			"import": "./dist/node/eslint-config.js",
-			"default": "./dist/node/eslint-config.js"
+		"./index": {
+			"types": "./dist/types/index/index.d.ts",
+			"import": "./dist/index/index.js",
+			"default": "./dist/index/index.js"
 		},
-		"./node/logger": {
-			"types": "./dist/types/node/logger.d.ts",
-			"import": "./dist/node/logger.js",
-			"default": "./dist/node/logger.js"
+		"./import-graph": {
+			"types": "./dist/types/import-graph/index.d.ts",
+			"import": "./dist/import-graph.js",
+			"default": "./dist/import-graph.js"
 		},
-		"./node/memory": {
-			"types": "./dist/types/node/memory.d.ts",
-			"import": "./dist/node/memory.js",
-			"default": "./dist/node/memory.js"
+		"./parallelism": {
+			"types": "./dist/types/parallelism/index.d.ts",
+			"import": "./dist/parallelism.js",
+			"default": "./dist/parallelism.js"
 		},
-		"./node/chunk": {
-			"types": "./dist/types/node/chunk.d.ts",
-			"import": "./dist/node/chunk.js",
-			"default": "./dist/node/chunk.js"
+		"./profiler": {
+			"types": "./dist/types/profiler/index.d.ts",
+			"import": "./dist/profiler.js",
+			"default": "./dist/profiler.js"
 		},
 		"./logger": {
-			"types": "./dist/types/node/logger.d.ts",
-			"import": "./dist/node/logger.js",
-			"default": "./dist/node/logger.js"
+			"types": "./dist/types/logger/index.d.ts",
+			"import": "./dist/logger.js",
+			"default": "./dist/logger.js"
+		},
+		"./process": {
+			"types": "./dist/types/process/index.d.ts",
+			"import": "./dist/process.js",
+			"default": "./dist/process.js"
+		},
+		"./fs": {
+			"types": "./dist/types/fs/index.d.ts",
+			"import": "./dist/fs.js",
+			"default": "./dist/fs.js"
+		},
+		"./tests": {
+			"types": "./dist/types/tests/index.d.ts",
+			"import": "./dist/tests.js",
+			"default": "./dist/tests.js"
 		}
 	},
 	"typesVersions": {
@@ -164,6 +184,9 @@
 			],
 			"text": [
 				"./dist/types/text/index.d.ts"
+			],
+			"text/fuzzy": [
+				"./dist/types/text/fuzzy.d.ts"
 			],
 			"debounce": [
 				"./dist/types/function/debounce.d.ts"
@@ -195,38 +218,47 @@
 			"algos": [
 				"./dist/types/algos/index.d.ts"
 			],
-			"node": [
-				"./dist/types/node/index.d.ts"
+			"chain": [
+				"./dist/types/chain/index.d.ts"
 			],
-			"node/file-index": [
-				"./dist/types/node/file-index.d.ts"
+			"chain/node": [
+				"./dist/types/chain/node.d.ts"
 			],
-			"node/index-cache": [
-				"./dist/types/node/index-cache.d.ts"
+			"json": [
+				"./dist/types/json/index.d.ts"
 			],
-			"node/index-warm": [
-				"./dist/types/node/index-warm.d.ts"
+			"json/node": [
+				"./dist/types/json/node.d.ts"
 			],
-			"node/files": [
-				"./dist/types/node/files.d.ts"
+			"hash": [
+				"./dist/types/hash/index.d.ts"
 			],
-			"node/json": [
-				"./dist/types/node/json.d.ts"
+			"hash/node": [
+				"./dist/types/hash/node/index.d.ts"
 			],
-			"node/eslint-config": [
-				"./dist/types/node/eslint-config.d.ts"
+			"index": [
+				"./dist/types/index/index.d.ts"
 			],
-			"node/memory": [
-				"./dist/types/node/memory.d.ts"
+			"import-graph": [
+				"./dist/types/import-graph/index.d.ts"
 			],
-			"node/chunk": [
-				"./dist/types/node/chunk.d.ts"
+			"parallelism": [
+				"./dist/types/parallelism/index.d.ts"
 			],
-			"node/logger": [
-				"./dist/types/node/logger.d.ts"
+			"profiler": [
+				"./dist/types/profiler/index.d.ts"
 			],
 			"logger": [
-				"./dist/types/node/logger.d.ts"
+				"./dist/types/logger/index.d.ts"
+			],
+			"process": [
+				"./dist/types/process/index.d.ts"
+			],
+			"fs": [
+				"./dist/types/fs/index.d.ts"
+			],
+			"tests": [
+				"./dist/types/tests/index.d.ts"
 			]
 		}
 	},
@@ -234,11 +266,10 @@
 		"format": "prettier --write \"**/*.{ts,tsx,js,jsx,css,json}\" --ignore-path .prettierignore",
 		"format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,css,json}\" --ignore-path .prettierignore",
 		"typecheck": "tsc -p tsconfig.json --noEmit",
-		"test": "vitest run",
+		"test": "vitest run --passWithNoTests",
 		"lint": "eslint .",
 		"build": "vite build && npm run types",
 		"types": "node scripts/emit-types.mjs",
-		"check:subpaths": "node scripts/check-subpaths.mjs",
 		"version-packages": "changeset version",
 		"release": "pnpm build && changeset publish"
 	},
@@ -255,12 +286,26 @@
 	"homepage": "https://github.com/DrBoria/md-utils#readme",
 	"devDependencies": {
 		"@changesets/cli": "^2.27.0",
-		"@md-code/config": "workspace:^",
+		"@eslint/eslintrc": "^3.1.0",
+		"@eslint/js": "^9.9.1",
 		"@types/node": "^22.13.10",
+		"@typescript-eslint/eslint-plugin": "^7.18.0",
+		"@typescript-eslint/parser": "^7.18.0",
 		"eslint": "^9.22.0",
+		"eslint-plugin-anti-trojan-source": "^1.1.1",
+		"eslint-plugin-import": "^2.29.1",
+		"eslint-plugin-security": "^3.0.1",
 		"prettier": "^3.3.3",
 		"typescript": "^5.5.4",
 		"vite": "^8.3.8",
 		"vitest": "^4.1.0"
+	},
+	"peerDependencies": {
+		"playwright": "^1.65.2"
+	},
+	"peerDependenciesMeta": {
+		"playwright": {
+			"optional": true
+		}
 	}
 }

@@ -4,8 +4,8 @@
 that would work unchanged in any other project. A folder is one kind of work
 (numbers, evidence, lists, text, …), its subpath is the way to import it, and no
 folder needs its neighbours — importing `@md-code/utils/math` never pulls the
-`evidence` code, and nothing here imports React, another `@md/*` package or a
-`node:` module outside `./node`.
+`evidence` code, and nothing here imports React or another `@md/*` package. A
+folder that needs the host keeps that need inside itself.
 
 **What does not live here: any policy.** No thresholds, no weights, no decay
 defaults, no dictionaries of a product's words, no notion of a "finding", a
@@ -20,7 +20,8 @@ enough to call it a match".
 npm i @md-code/utils
 ```
 
-ESM only (`"type": "module"`), Node 18 or newer. No runtime dependencies.
+ESM only (`"type": "module"`), Node 22.13 or newer (`./sqlite` needs the
+embedded `sqlite` driver, unflagged from 22.13.0). No runtime dependencies.
 
 ```
 packages/utils
@@ -28,26 +29,39 @@ packages/utils
 ├── math/               clamp01 saturate ratio atLeast
 ├── evidence/           Observation, combine, weigh, runIndices, runDiscount, runPieces, effectiveMass
 ├── format/             percent, fixed, bytes, location, shareLabel
-├── collection/         countBy, uniqueSorted, page (+ withPagination)
-├── text/               splitWords, titleCase, offsetAfterKey, languageOf, ellipsisPath, tail, case helpers
+├── collection/         countBy, uniqueSorted, page (+ withPagination), diffSets
+├── text/               splitWords, titleCase, offsetAfterKey, languageOf, ellipsisPath, tail, case helpers, fuzzy
 ├── function/           debounce
 ├── date/               getDateFromNow, dateTime
 ├── mapping/            mergeDeep, isObject
 ├── similarity/         typeSimilarity, stringSimilarity (+ their pieces)
 ├── algos/              hash32, inverted index, containment join, union-find, pair table, staged bound
-└── node/               filesystem walking, JSON lines, index cache, logger
+├── chain/              a build thread and the channel it reports through
+├── json/ hash/         one value's JSON spelling, its hashes
+├── index/              the sqlite connection: open, version gate, schema, transaction, chunked insert
+├── import-graph/       the import graph: shapes and order, the scan and the resolution
+├── parallelism/        portions, the progress frame, resume checkpoints
+├── profiler/           phase timing as a table
+├── logger/             the stage log
+├── process/            which process this is, and how much heap it has left
+└── fs/                 the directory walk, the root search, atomic writes
 ```
+
+A folder is one kind of work and publishes exactly one subpath (`@md-code/utils/collection`,
+`@md-code/utils/index`). A folder whose half needs the host publishes it as
+`<folder>/node` (`chain/node`, `json/node`, `hash/node`); nothing else is imported
+from a folder's inside.
 
 ---
 
 ## math — `@md-code/utils/math`
 
-| Function | Meaning |
-| --- | --- |
-| `clamp01(value: number): number` | `value` forced into `[0, 1]`. |
+| Function                                          | Meaning                                                                                |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `clamp01(value: number): number`                  | `value` forced into `[0, 1]`.                                                          |
 | `saturate(count: number, weight: number): number` | `1 - (1 - clamp01(weight)) ** max(0, count)` — many small pieces add up, never past 1. |
-| `ratio(matched: number, total: number): number` | `matched / total` clamped to `[0, 1]`; `0` when `total <= 0`. |
-| `atLeast(value: number, min: number): boolean` | `value >= min`, read as a gate. |
+| `ratio(matched: number, total: number): number`   | `matched / total` clamped to `[0, 1]`; `0` when `total <= 0`.                          |
+| `atLeast(value: number, min: number): boolean`    | `value >= min`, read as a gate.                                                        |
 
 ## evidence — `@md-code/utils/evidence`
 
@@ -58,62 +72,63 @@ takes the decay from the caller.
 type Observation = number | { position: number; form: string | null };
 ```
 
-| Function | Meaning |
-| --- | --- |
-| `combine(values: readonly number[]): number` | Independent pieces as one: `1 - Π(1 - v)`. |
-| `weigh(value: number, weight: number, groups: number): number` | `value` shared by `weight` groups. |
+| Function                                                              | Meaning                                                           |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `combine(values: readonly number[]): number`                          | Independent pieces as one: `1 - Π(1 - v)`.                        |
+| `weigh(value: number, weight: number, groups: number): number`        | `value` shared by `weight` groups.                                |
 | `runIndices(observations: readonly Observation[]): readonly number[]` | Position of each item inside a run of items with the same `form`. |
-| `runDiscount(index: number, decay: number): number` | `decay ** max(0, index)` — what the k-th repeat keeps. |
-| `runPieces(observations, weight: number, decay: number): number[]` | One piece per observed item, repeats discounted. |
-| `effectiveMass(observations, decay: number): number` | Σ of the discounts: how much distinct evidence a list is worth. |
+| `runDiscount(index: number, decay: number): number`                   | `decay ** max(0, index)` — what the k-th repeat keeps.            |
+| `runPieces(observations, weight: number, decay: number): number[]`    | One piece per observed item, repeats discounted.                  |
+| `effectiveMass(observations, decay: number): number`                  | Σ of the discounts: how much distinct evidence a list is worth.   |
 
 ## format — `@md-code/utils/format`
 
-| Function | Meaning |
-| --- | --- |
-| `percent(value: number, rule?: PercentRule): string` | A `[0, 1]` share as whole percent (`0.8666` → `"87"`). `PercentRule = { cap?: number; decimalsFrom?: number; sign?: boolean; missing?: string }` caps the shown value, switches to one decimal from a threshold, appends `%` on request and says what to print instead of a non-finite value. |
-| `fixed(value: number, digits?: number, missing?: string): string` | A number with a fixed number of decimals (`fixed(0.8765)` → `"0.88"`); `missing` (`"—"` by default) stands in for a non-finite value. |
-| `bytes(n: number): string` | A size: kilobytes below one megabyte (`"2 kB"`), one decimal of a megabyte above (`"3.5 MB"`), base 1024. |
-| `location(place: { path?: string \| null; line?: number \| null } \| null \| undefined): string` | A place in the source: `"a/b.ts:12"` with a line, `"a/b.ts"` without, `"—"` when empty. |
-| `shareLabel(word: string, share: number, asPercent: (share: number) => string): string` | `word` alone at a full share, else `` `${word} · ${asPercent(share)}%` ``. |
+| Function                                                                                         | Meaning                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `percent(value: number, rule?: PercentRule): string`                                             | A `[0, 1]` share as whole percent (`0.8666` → `"87"`). `PercentRule = { cap?: number; decimalsFrom?: number; sign?: boolean; missing?: string }` caps the shown value, switches to one decimal from a threshold, appends `%` on request and says what to print instead of a non-finite value. |
+| `fixed(value: number, digits?: number, missing?: string): string`                                | A number with a fixed number of decimals (`fixed(0.8765)` → `"0.88"`); `missing` (`"—"` by default) stands in for a non-finite value.                                                                                                                                                         |
+| `bytes(n: number): string`                                                                       | A size: kilobytes below one megabyte (`"2 kB"`), one decimal of a megabyte above (`"3.5 MB"`), base 1024.                                                                                                                                                                                     |
+| `location(place: { path?: string \| null; line?: number \| null } \| null \| undefined): string` | A place in the source: `"a/b.ts:12"` with a line, `"a/b.ts"` without, `"—"` when empty.                                                                                                                                                                                                       |
+| `shareLabel(word: string, share: number, asPercent: (share: number) => string): string`          | `word` alone at a full share, else `` `${word} · ${asPercent(share)}%` ``.                                                                                                                                                                                                                    |
 
 ## collection — `@md-code/utils/collection`
 
-| Function | Meaning |
-| --- | --- |
-| `countBy<T, K extends keyof T & string>(items: readonly T[], key: K): CountedValue<T[K]>[]` | `{ value, count }` per distinct key value, in first-seen order. |
-| `uniqueSorted<T>(items: readonly T[], compare: (a: T, b: T) => number): T[]` | Removes repeats, sorts with the given order. Filtering belongs to the caller. |
-| `page<T>(items: readonly T[], perPage: number, pageIndex: number): T[]` | One page, counted from 0. |
-| `withPagination` | The former name of `page`. |
+| Function                                                                                    | Meaning                                                                       |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `countBy<T, K extends keyof T & string>(items: readonly T[], key: K): CountedValue<T[K]>[]` | `{ value, count }` per distinct key value, in first-seen order.               |
+| `uniqueSorted<T>(items: readonly T[], compare: (a: T, b: T) => number): T[]`                | Removes repeats, sorts with the given order. Filtering belongs to the caller. |
+| `page<T>(items: readonly T[], perPage: number, pageIndex: number): T[]`                     | One page, counted from 0.                                                     |
+| `diffSets(left: readonly string[], right: readonly string[]): SetDifference`                  | Two sets of strings as `{ shared, onlyLeft, onlyRight }`, each sorted.        |
+| `withPagination`                                                                            | The former name of `page`.                                                    |
 
 ## text — `@md-code/utils/text`
 
-| Function | Meaning |
-| --- | --- |
-| `splitWords(input: string, rule?: WordsRule): string[]` | A written name as its words: `"userProfile"` → `["user", "Profile"]`. `WordsRule = { camel?: boolean; separator?: RegExp }`. |
-| `titleCase(input: string, rule?: WordsRule): string` | The same words, capitalised and joined: `"user_profile"` → `"User Profile"`. |
-| `offsetAfterKey(key: string, line: string): number | null` | Where the value of `key` starts in `line` (index past the colon), `null` when the line has no such key. |
-| `languageOf(path: string \| null \| undefined): string` | The language a file is written in, by its extension: `"a/b.tsx"` → `"tsx"`, unknown → `"typescript"`. |
-| `ellipsisPath(value: string \| null \| undefined, keep?: number): string` | The last `keep` segments of a path, prefixed with `…`: `"…/Input/index.tsx"`. A shorter path is returned whole. |
-| `tail(value: string \| null \| undefined, length?: number): string` | The text after the first colon of an id, cut to `length` characters with a trailing ellipsis. |
-| `toKebabCase`, `toPlural`, `toReadablePascalCase`, `lowerCaseFirstLetter`, `upperCaseFirstLetter` | Small case helpers. |
+| Function                                                                                          | Meaning                                                                                                                      |
+| ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `splitWords(input: string, rule?: WordsRule): string[]`                                           | A written name as its words: `"userProfile"` → `["user", "Profile"]`. `WordsRule = { camel?: boolean; separator?: RegExp }`. |
+| `titleCase(input: string, rule?: WordsRule): string`                                              | The same words, capitalised and joined: `"user_profile"` → `"User Profile"`.                                                 |
+| `offsetAfterKey(key: string, line: string): number                                                | null`                                                                                                                        | Where the value of `key` starts in `line` (index past the colon), `null` when the line has no such key. |
+| `languageOf(path: string \| null \| undefined): string`                                           | The language a file is written in, by its extension: `"a/b.tsx"` → `"tsx"`, unknown → `"typescript"`.                        |
+| `ellipsisPath(value: string \| null \| undefined, keep?: number): string`                         | The last `keep` segments of a path, prefixed with `…`: `"…/Input/index.tsx"`. A shorter path is returned whole.              |
+| `tail(value: string \| null \| undefined, length?: number): string`                               | The text after the first colon of an id, cut to `length` characters with a trailing ellipsis.                                |
+| `toKebabCase`, `toPlural`, `toReadablePascalCase`, `lowerCaseFirstLetter`, `upperCaseFirstLetter` | Small case helpers.                                                                                                          |
 
 ## function, date, mapping — `@md-code/utils/function`, `/date`, `/mapping`
 
-| Function | Meaning |
-| --- | --- |
-| `debounce<A extends unknown[]>(target: (...a: A) => void, delay: number)` | A burst of calls runs `target` once, with the last arguments, `delay` ms after the burst ends. |
-| `getDateFromNow(date: Date): string` | A relative time (`"5 minutes ago"`) computed with plain arithmetic. |
-| `dateTime(iso: string \| null \| undefined): string` | A timestamp as a local date and time string. |
-| `mergeDeep<T>(...objects: Record<string, unknown>[]): T`, `isObject(value: unknown): boolean` | Recursive object merge and its predicate. |
+| Function                                                                                      | Meaning                                                                                        |
+| --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `debounce<A extends unknown[]>(target: (...a: A) => void, delay: number)`                     | A burst of calls runs `target` once, with the last arguments, `delay` ms after the burst ends. |
+| `getDateFromNow(date: Date): string`                                                          | A relative time (`"5 minutes ago"`) computed with plain arithmetic.                            |
+| `dateTime(iso: string \| null \| undefined): string`                                          | A timestamp as a local date and time string.                                                   |
+| `mergeDeep<T>(...objects: Record<string, unknown>[]): T`, `isObject(value: unknown): boolean` | Recursive object merge and its predicate.                                                      |
 
 ## similarity — `@md-code/utils/similarity`
 
-| Function | Meaning |
-| --- | --- |
-| `typeSimilarity(left: unknown, right: unknown): number` | How much two type strings share, word order ignored. |
-| `stringSimilarity(left: unknown, right: unknown): number` | The same for two plain text values. |
-| `normalizeTypeString`, `typeTokens`, `tokenDice` | The pieces they are built on. |
+| Function                                                  | Meaning                                              |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| `typeSimilarity(left: unknown, right: unknown): number`   | How much two type strings share, word order ignored. |
+| `stringSimilarity(left: unknown, right: unknown): number` | The same for two plain text values.                  |
+| `normalizeTypeString`, `typeTokens`, `tokenDice`          | The pieces they are built on.                        |
 
 ## algos — `@md-code/utils/algos`
 
@@ -121,29 +136,46 @@ Domain-blind machinery for a blocking step: `hash32(text)`, `createInvertedIndex
 `containmentJoin(sets, options)`, `createUnionFind(size)`, `createPairTable(groups)`,
 `createStagedBound(config)`. No thresholds, no scoring, no probabilistic sketch.
 
-## node — `@md-code/utils/node`
+## every published subpath
 
-The only entries that may import `node:*`: `walk`, `findRepoRoot`,
-`DEFAULT_EXTS`, `DEFAULT_IGNORE_DIRS`, `DEFAULT_ROOT_MARKERS`, `writeJson`,
-`openIndex` (plus `./node/file-index`, `./node/index-cache`, `./node/files`,
-`./node/json`, `./node/logger` for one module at a time). `./logger` is a
-top-level alias of `./node/logger` for the common case of a step that only writes
-the run log.
+One category per folder, one subpath per published face. A category whose half
+needs the host publishes that half as `<folder>/node`; everything else is a
+single subpath. One line per subpath, so a reader can see the whole surface at
+once.
 
-### The file index — `./node/index-cache`
+| subpath                    | what it is                                                                                                                                                                                                         |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `./math`                   | `clamp01`, `saturate`, `ratio`, `atLeast`                                                                                                                                                                          |
+| `./evidence`               | `Observation`, `combine`, `weigh`, `runIndices`, `runDiscount`, `runPieces`, `effectiveMass`                                                                                                                         |
+| `./format`                 | `percent`, `fixed`, `bytes`, `location`, `shareLabel`                                                                                                                                                              |
+| `./collection`             | `countBy`, `uniqueSorted`, `page`, `diffSets`                                                                                                                                                                      |
+| `./withPagination`         | the historical alias of `collection/page`                                                                                                                                                                          |
+| `./text`                   | `splitWords`, `titleCase`, `offsetAfterKey`, `languageOf`, `ellipsisPath`, `tail`, the case helpers                                                                                                                 |
+| `./text/fuzzy`             | `levenshtein`, `normalizedLevenshtein`, `nameSimilarity`, `tokenOverlap`, `fuzzyMatchSets`                                                                                                                          |
+| `./function`, `./debounce` | `debounce`, and the historical alias of the same function                                                                                                                                                          |
+| `./date`                   | `getDateFromNow`, `dateTime`                                                                                                                                                                                       |
+| `./mapping`                | `mergeDeep`, `isObject`                                                                                                                                                                                            |
+| `./mapping/mergeDeep`      | the same `mergeDeep` under its implementation's name                                                                                                                                                               |
+| `./similarity`             | `normalizeTypeString`, `typeTokens`, `tokenDice`, `typeSimilarity`, `stringSimilarity`                                                                                                                             |
+| `./similarity/type-similarity` | the same entry, by its first implementation                                                                                                                                                                    |
+| `./algos`                  | `hash32`, `createInvertedIndex`, `containmentJoin`, `createUnionFind`, `createPairTable`, `createStagedBound`                                                                                                       |
+| `./chain`                  | `createChain` (a thread, a state and the option to run it), `createChannel`, `asMessage`, `errorText`, `notifyDone`, `runAsync`, and the shapes (`Chain`, `Job`, `Outcome`, `Progress`, `Step`, …)                   |
+| `./chain/node`             | `nodeAdapter`, `runSync`, `inWorkerThread`, `workerEntry` — the `worker_threads` runtime behind the chain                                                                                                          |
+| `./json`                   | `encodeJson(value)` — one value's JSON spelling                                                                                                                                                                    |
+| `./json/node`              | `writeJson` — the streaming writer                                                                                                                                                                                 |
+| `./hash`                   | `hashJson(value)` and the digest shapes                                                                                                                                                                            |
+| `./hash/node`              | `digest`, `hashSnapshot`, `snapshotKey` — SHA-256 over a tree                                                                                                                                                      |
+| `./index`                  | `openSqlite` (lazy driver, WAL, Node >= 22.13 gate), `databaseExists`, `satisfiesMinNode`, `ensureSchema` (a versioned `user_version` gate over a caller's DDL), `tx`, `stmt` (prepared-statement cache), `insertMany`, `closeQuiet`, `sqliteVersion`, `userVersion` |
+| `./import-graph`           | `buildGraph(files)` and the edge/graph shapes; `scanModule`, `resolveImports`, `compilerOptionsOf`, `parseTs` — one `SourceFile` per file, no Program                                                              |
+| `./parallelism`            | `chunkOf`, `chunkRanges`, `chunkAt`, `chunkCount`, `progressTo` (the caller names the stage), `progressLine(read, total, label)` (the caller names what is counted), and the resume checkpoint (`emptyCheckpoint`, `settledChunk`, `pendingChunks`, `chunkWritten`, `checkpointComplete`, `resumeLine`)   |
+| `./profiler`               | `createProfiler({ enabled })`: `phase`, `record`, `rows`, `render({ headers, align, totalLabel })` — empty unless created with `enabled: true`; `renderTable` is the same formatting, pure and clock-free           |
+| `./logger`                 | `logLine(entry)` and `LogEntry` — how one stage-log line is spelled; `enable`, `disable`, `enabled`, `stage`, `write`, `flush` — the stream behind them                                                            |
+| `./process`                | `isCliEntry(entry, script)`, `isFlagOn(value)` — the decisions, taken on a value; `envFlag(name)` — the same flag read from `process.env`; `heapBudget`, `heapLimitMb`, `heapUsedMb`, `usedFraction`, `nearLimit` and `memoryWatch(budgetMb, steps)` returning `{ note(): number[], over(): boolean }` — the heap arithmetic, no sentence of its own |
+| `./fs`                     | `walk`, `findRepoRoot`, `readSource`, `canonicalRoot`, `relPosix`, `writeFileAtomic`, `ensureDir`, and the options (`WalkOptions`, `FindRepoRootOptions`)                                                          |
 
-A record holds one section per tool (`{v, tool, facts, sig?}`) and the record's own
-header (`m`, `s`, `h`) answers one question: did this file change since the record was
-written. That header is shared, so it is not the test for "are these facts stale" — the
-first tool that writes any section of a changed file refreshes it for everybody, and the
-other sections then described bytes that were gone. Each value therefore carries its own
-stamp (`m`, `s`: the file's stat taken *before* it was read), and `planSection` treats a
-value as stale when that stamp disagrees with the file. `writeSection` writes the stamp
-of `SectionEntry.stamp` — the plan's stamp, which is the one the facts were computed
-from; with no stamp given it stats the file at write time, a weaker guarantee (the file
-may have changed while it was parsed). A value written before stamps existed has no
-`m`/`s` and reads as stale once, then carries a stamp forever; the stamp costs about
-thirty bytes per section value.
+The embedded sqlite driver makes **Node >= 22.13** a hard requirement. An older
+runtime fails to open with `sqlite: requires Node >= 22.13.0 (current <version>)`;
+run the call under a newer Node.
 
 ---
 

@@ -41,8 +41,9 @@ const typeTokens = (type: unknown): string[] => normalizeTypeString(type).match(
 
 /**
  * Multiset Dice over two token lists: `2·|intersection| / (|left| + |right|)`.
- * Duplicate tokens count once per shared occurrence, so `Map<string,string>`
- * vs `Map<string,number>` keeps both `Map` and the one shared `string`.
+ * A token repeated on both sides counts once per shared occurrence, so
+ * `Map<string,string>` vs `Map<string,number>` keeps both `Map` and the one
+ * shared `string`.
  */
 const tokenDice = (left: readonly string[], right: readonly string[]): number => {
 	if (left.length === 0 && right.length === 0) return 1;

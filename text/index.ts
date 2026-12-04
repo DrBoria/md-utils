@@ -6,6 +6,8 @@ export { offsetAfterKey } from "./offsetAfterKey";
 export { splitWords } from "./splitWords";
 export type { WordsRule } from "./splitWords";
 export { ellipsisPath } from "./ellipsisPath";
+export { fuzzyMatchSets, levenshtein, nameSimilarity, normalizedLevenshtein, tokenOverlap } from "./fuzzy";
+export type { FuzzyOptions, FuzzyPair, NameWeights } from "./fuzzy";
 export { languageOf } from "./language";
 export { tail } from "./tail";
 export { titleCase } from "./titleCase";
