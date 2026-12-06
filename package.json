@@ -85,6 +85,16 @@
 			"import": "./dist/evidence.js",
 			"default": "./dist/evidence.js"
 		},
+		"./evidence/scoring": {
+			"types": "./dist/types/evidence/scoring/index.d.ts",
+			"import": "./dist/evidence/scoring.js",
+			"default": "./dist/evidence/scoring.js"
+		},
+		"./testing/references": {
+			"types": "./dist/types/testing/references/index.d.ts",
+			"import": "./dist/testing/references.js",
+			"default": "./dist/testing/references.js"
+		},
 		"./similarity": {
 			"types": "./dist/types/similarity/index.d.ts",
 			"import": "./dist/similarity.js",
@@ -159,6 +169,11 @@
 			"types": "./dist/types/process/index.d.ts",
 			"import": "./dist/process.js",
 			"default": "./dist/process.js"
+		},
+		"./errors": {
+			"types": "./dist/types/errors/index.d.ts",
+			"import": "./dist/errors.js",
+			"default": "./dist/errors.js"
 		},
 		"./fs": {
 			"types": "./dist/types/fs/index.d.ts",
@@ -253,6 +268,9 @@
 			],
 			"process": [
 				"./dist/types/process/index.d.ts"
+			],
+			"errors": [
+				"./dist/types/errors/index.d.ts"
 			],
 			"fs": [
 				"./dist/types/fs/index.d.ts"

@@ -17,6 +17,7 @@ import { DONE_ERROR, asMessage, errorText } from "./channel";
 import type { Signal, SignalMessage } from "./channel";
 import type { ChainAdapter, ChainRun } from "./adapter";
 import type { Outcome, Progress, RunOptions } from "./types";
+import { reportFailure } from "../errors/index";
 
 // [0] the done state, [1] the tick — the same layout the worker expects.
 const DONE_CELL = 0;
@@ -94,7 +95,7 @@ const start = (
 		if (!closed) onMessage(raw);
 	});
 	worker.on("error", (error: Error) => {
-		process.stderr.write(`index worker: ${errorText(error)}\n`);
+		reportFailure(`index worker: ${errorText(error)}`);
 		if (!closed) onError(error);
 	});
 	worker.on("exit", (code: number) => {
@@ -125,10 +126,17 @@ const runSync = <R>(options: RunOptions): Outcome<R> => {
 	worker.unref();
 	// This handler cannot run while the thread is blocked in `Atomics.wait`; it is
 	// only a guard so an unhandled `error` event cannot crash the parent.
-	worker.on("error", (error: Error) => process.stderr.write(`index worker: ${errorText(error)}\n`));
+	worker.on("error", (error: Error) => reportFailure(`index worker: ${errorText(error)}`));
 
 	try {
-		return settle<R>(waitSignal(channel.sab, channel.port), options.onProgress);
+		const outcome = settle<R>(waitSignal(channel.sab, channel.port), options.onProgress);
+		// THE PARENT SIDE OF THE SAME HANDLER: when ESLint drives a rule, the build's
+		// answer would otherwise reach the console only in ESLint's own report, after
+		// the last file of a thousand. The message is the builder's own — this module
+		// knows nothing about the tool that started it.
+		if (outcome.state === "failed") reportFailure(outcome.message);
+
+		return outcome;
 	} finally {
 		channel.port.close();
 		void worker.terminate();

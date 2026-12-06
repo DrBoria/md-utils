@@ -9,3 +9,23 @@ export { combine } from "./combine";
 export { weigh } from "./weigh";
 export { runIndices, runDiscount, runPieces } from "./runs";
 export { effectiveMass } from "./mass";
+
+// The scoring engine. Its `Observation` is deliberately not repeated here: the
+// package-level `Observation` above is the older arithmetic's shape and owns the
+// name, so the engine's own shape stays reachable through `./scoring` alone.
+export type {
+	CategoryConf,
+	CategoryScore,
+	ConfidenceConf,
+	ConfidenceResult,
+	Decision,
+	EvidenceState,
+	MassItem,
+	MassResult,
+	RuleWeights,
+	ScoredItem,
+	ScoringConfig,
+	SimilarityResult,
+	Vocabulary,
+} from "./scoring";
+export { checkConfig, confidence, decide, mass, SCORING_VERSION, scoreCategory, similarity, validateObservations } from "./scoring";

@@ -22,7 +22,7 @@
  *   node ../../scripts/emit-types.mjs                    # uses ./tsconfig.build.json
  *   node scripts/emit-types.mjs --project packages/styles/tsconfig.build.json
  *   node scripts/emit-types.mjs --outDir /tmp/emit-check # write declarations elsewhere
- *   node scripts/emit-types.mjs --report .artifacts/ts-modules/emit-types.json
+ *   node scripts/emit-types.mjs --report <a json file to hold the module report>
  *   node scripts/emit-types.mjs --no-check               # skip pre-emit diagnostics
  *
  * Exit codes: 0 = declarations emitted; 1 = config/emit failure or diagnostics.

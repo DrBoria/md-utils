@@ -10,6 +10,9 @@
 //   createInvertedIndex feature → ids, and the co-occurrence walk over it
 //   containmentJoin     every (subset, superset) group, prefix-filtered
 //   createUnionFind     dense-id equivalence classes
+//   componentsOf        connected components of an undirected edge list
+//   hubOf               the best-connected node of one component
+//   groupsOf            edges + a minimum size → member groups, each with its anchor
 //   createPairTable     "are these two labels the same?" as one lookup
 //   createStagedBound   cheapest-first upper bound on a weighted average
 //
@@ -23,6 +26,8 @@ export type { InvertedIndex, CooccurrenceVisitor } from "./inverted-index";
 export { containmentJoin } from "./containment-join";
 export type { ElementSet, ContainmentPair, ContainmentOptions } from "./containment-join";
 export { createUnionFind } from "./union-find";
+export { componentsOf, groupsOf, hubOf } from "./groups";
+export type { Edge, MemberGroup, NodeOrder, PairEdge } from "./groups";
 export { createPairTable } from "./pair-table";
 export type { PairTable } from "./pair-table";
 export { createStagedBound } from "./staged-bound";

@@ -14,6 +14,7 @@ import { MessagePort, isMainThread, workerData } from "node:worker_threads";
 import { DONE_ERROR, DONE_OK, TICK_CELL, errorText, notifyDone } from "./channel";
 import type { SignalMessage } from "./channel";
 import type { Json } from "./types";
+import { reportFailure } from "../errors/index";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
@@ -37,8 +38,18 @@ const dataOf = (raw: unknown): { ok: true; data: Json } | { ok: false } =>
  * The body of a worker module: read the input, run `fn`, report once, close the
  * port. `beat` posts progress and bumps the tick; it never raises the done flag,
  * so a waiting parent is woken only by the terminal message.
+ *
+ * THE ONE FAILURE HANDLER of a tool's build lives here: a failed job prints its
+ * sentence to stderr the moment it fails — while the lint is still walking files,
+ * not when ESLint finally formats its report — and an error thrown outside `fn`
+ * goes through the same line. `label` is the tool's name for that line.
  */
-export function workerEntry<R>(fn: (data: Json, beat: (done: number, total: number, stage: string) => void) => R): void {
+export function workerEntry<R>(fn: (data: Json, beat: (done: number, total: number, stage: string) => void) => R, label = "md-code"): void {
+	const say = (error: unknown): void => {
+		reportFailure(`${label}: ${errorText(error)}`);
+	};
+	process.once("uncaughtException", say);
+	process.once("unhandledRejection", say);
 	const raw: unknown = workerData;
 	const port = portOf(raw);
 	if (port === null) {
@@ -71,6 +82,7 @@ export function workerEntry<R>(fn: (data: Json, beat: (done: number, total: numb
 	const fail = (error: unknown): void => {
 		if (settled) return;
 		settled = true;
+		say(error);
 		send({ type: "error", message: errorText(error) }, DONE_ERROR);
 		port.close();
 	};

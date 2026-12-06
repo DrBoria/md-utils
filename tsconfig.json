@@ -19,6 +19,10 @@
 		"lib": ["dom", "dom.iterable", "esnext"],
 		"module": "esnext",
 		"moduleResolution": "bundler",
+		"baseUrl": ".",
+		"paths": {
+			"@md-code/utils/*": ["./*"]
+		},
 		"outDir": "./dist",
 		"rootDir": "."
 	},
