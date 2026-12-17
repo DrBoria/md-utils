@@ -1,7 +1,7 @@
 // NODE-ONLY. What a directory tree CONTAINS right now: the names and the bytes,
 // not the mtime. A rebuild that reproduces the same output changes nothing here,
-// so it does not invalidate stored facts — the reason this is a content hash at
-// all, and not a stat.
+// so it does not invalidate the stored index — the reason this is a content
+// hash at all, and not a stat.
 //
 // THE WALK IS AN ARGUMENT. Which folders to skip and which extensions to keep
 // are the caller's policy; the walker that applies them is the caller's too

@@ -10,14 +10,14 @@
 // nothing yet is not reported as "nothing found".
 
 import { spawn } from "node:child_process";
-import { copyFile } from "node:fs/promises";
+import { copyFile, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 
 import { ensureDir, writeFileAtomic } from "@md-code/utils/fs";
 
 import { copySheet, listFiles, removeTree } from "./files";
 import { readLintJson } from "./parse";
-import type { RunReportFile, RunReportMessage, SheetMessage, SheetRun, SheetRunOptions } from "./types";
+import type { RunReportFile, RunReportMessage, SheetMessage, SheetRerun, SheetRun, SheetRunOptions } from "./types";
 
 /** The two files the run itself writes; they are never counted as output. */
 const GENERATED: readonly string[] = ["eslint.config.cjs", "sheet-eslint.config.cjs"];
@@ -120,6 +120,25 @@ const reportOf = (messages: readonly SheetMessage[], ruleId: string): readonly R
 	return files.map((file) => ({ filePath: file.filePath, messages: Object.freeze(file.messages) }));
 };
 
+/** The second pass over the same folder: remove the listed files, lint again, keep the index. */
+const runAgain = async (options: SheetRunOptions, runDir: string): Promise<SheetRerun> => {
+	const rerun = options.rerun ?? { removed: [] };
+	for (const removed of rerun.removed) await rm(join(runDir, removed), { force: true });
+	const second = await runCli({ eslintDir: options.eslintDir, runDir, patterns: options.patterns, timeoutMs: options.timeoutMs });
+	const summary = second.timedOut
+		? { lintedFiles: 0, messages: [], otherRuleMessages: 0 }
+		: readLintJson({ stdout: second.stdout, stderr: second.stderr, ruleId: options.ruleId, runDir });
+
+	return {
+		lintedFiles: summary.lintedFiles,
+		messages: summary.messages,
+		messagesAsReport: reportOf(summary.messages, options.ruleId),
+		otherRuleMessages: summary.otherRuleMessages,
+		stderr: second.stderr,
+		timedOut: second.timedOut,
+	};
+};
+
 /** Copy one sheet, lint the copy, read the output, copy files out and clean up. */
 const runReferenceSheet = async (options: SheetRunOptions): Promise<SheetRun> => {	ensureDir(options.workDir);
 	serial += 1;
@@ -131,6 +150,7 @@ const runReferenceSheet = async (options: SheetRunOptions): Promise<SheetRun> =>
 	const summary = cli.timedOut
 		? { lintedFiles: 0, messages: [], otherRuleMessages: 0 }
 		: readLintJson({ stdout: cli.stdout, stderr: cli.stderr, ruleId: options.ruleId, runDir });
+	const rerun = options.rerun === undefined ? null : await runAgain(options, runDir);
 	const artifacts = listFiles(runDir).filter((file) => !sheetFiles.has(file) && !GENERATED.includes(file));
 	const copiedOut = await copyOutFiles(runDir, options.copyOut ?? []);
 	const cleanedUp = await removeTree(runDir);
@@ -148,6 +168,7 @@ const runReferenceSheet = async (options: SheetRunOptions): Promise<SheetRun> =>
 		stderr: cli.stderr,
 		artifacts: Object.freeze(artifacts),
 		copiedOut: Object.freeze(copiedOut),
+		rerun: rerun === null ? null : Object.freeze(rerun),
 	});
 };
 

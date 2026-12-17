@@ -153,6 +153,7 @@ const runOf = (messages: readonly SheetMessage[]): SheetRun => ({
 	stderr: "",
 	artifacts: [],
 	copiedOut: {},
+	rerun: null,
 });
 
 /** The group one sheet demands: `A` at `a.ts:1`, and two other members. */

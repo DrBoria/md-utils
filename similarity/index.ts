@@ -1,4 +1,4 @@
-// Graduated similarity of written facts — generic, domain-blind, pure.
+// Graduated similarity of written strings — generic, domain-blind, pure.
 //
 //   typeSimilarity   how much two canonical type strings overlap
 //   stringSimilarity how much two plain text values overlap

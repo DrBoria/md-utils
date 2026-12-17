@@ -4,3 +4,5 @@
 export { hashJson } from "./json-hash";
 export type { DigestFn } from "./json-hash";
 export type { FingerprintJson, Json } from "./value";
+
+export { formHash } from "./form-hash";

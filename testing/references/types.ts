@@ -25,6 +25,16 @@ export interface SheetRunOptions {
 	timeoutMs: number;
 	/** Files copied out of the run folder before it is removed. */
 	copyOut?: readonly { from: string; to: string }[];
+	/**
+	 * After the first pass, remove `patterns` from the folder, lint again over
+	 * the SAME folder, and return the second pass. The index the first pass wrote
+	 * stays — a cold pass builds it, a warm pass reuses it — so the caller gets
+	 * both answers and can hold the two against each other.
+	 */
+	rerun?: {
+		/** The files to remove before the second pass, POSIX paths relative to the run folder. */
+		removed: readonly string[];
+	};
 }
 
 /** One message of the linted rule, with its place in the run folder. */
@@ -71,6 +81,22 @@ export interface RunReportFile {
 	messages: readonly RunReportMessage[];
 }
 
+/** One message of the linter of a SECOND pass, in the shape of the first pass's kept messages. */
+export interface SheetRerun {
+	/** How many results the second pass printed, one per linted file. */
+	lintedFiles: number;
+	/** The messages of the caller's rule on the second pass, ordered as the first pass orders them. */
+	messages: readonly SheetMessage[];
+	/** The same second-pass messages, grouped per file the way `eslint --format json` writes them. */
+	messagesAsReport: readonly RunReportFile[];
+	/** How many messages of other rules the second pass printed. */
+	otherRuleMessages: number;
+	/** Everything the second child wrote to its error stream. */
+	stderr: string;
+	/** Whether the second child was killed when `timeoutMs` expired. */
+	timedOut: boolean;
+}
+
 /** What one whole run did: its folder, its messages and what it left behind. */
 export interface SheetRun {
 	/** Absolute path of the run folder, whether or not it still exists. */
@@ -97,6 +123,8 @@ export interface SheetRun {
 	artifacts: readonly string[];
 	/** Each `copyOut` name that was copied, mapped to its destination. */
 	copiedOut: Readonly<Record<string, string>>;
+	/** The second pass over the same folder, or null when the run asked only for one pass. */
+	rerun: SheetRerun | null;
 }
 
 /** One other member of a group: its name and the place its declaration sits. */

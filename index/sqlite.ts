@@ -189,12 +189,15 @@ export function userVersion(db: DatabaseSyncType): number {
 /**
  * Make the file match the caller's DDL. Version 0 (a fresh or empty file) gets
  * the DDL and the number in one transaction; the same number is a no-op; a
- * higher one is a file written by a newer `@md-code/utils`, and a reader that
- * guessed would silently mis-read columns it does not know, so it refuses.
+ * higher one is a file written by a newer shape of the caller, and a reader
+ * that guessed would silently mis-read columns it does not know, so it refuses
+ * with a sentence an operator can act on.
  *
  * There is no migration machinery: a number between 0 and `version` is treated
  * like a fresh file and the DDL is run again — which is why the caller's
- * statements must be idempotent (`IF NOT EXISTS`).
+ * statements must be idempotent (`IF NOT EXISTS`). A cache is never migrated,
+ * only rebuilt; a file this build cannot read is rebuilt by its owner, not
+ * read around here.
  */
 export function ensureSchema(db: DatabaseSyncType, options: SchemaOptions): void {
 	if (!Number.isInteger(options.version) || options.version < 0) {

@@ -30,27 +30,43 @@ type StorageName = "localStorage" | "sessionStorage";
 /** A model over both web storages of one Playwright page. */
 export const createStorageModel = (page: Page): StorageModel => {
 	// The name selects the storage inside the page; every method passes it along.
+	// The page's `window` is TYPED by Playwright (it runs in the browser), so the two
+	// storages are read by NAME — no cast: `where` is one of the two names, and the
+	// branch picks the typed `Storage` the page exposes.
 	const area = (name: StorageName): StorageArea => ({
 		get: async (key) =>
 			page.evaluate(
-				([where, at]) => (window as unknown as Record<string, Storage>)[where].getItem(at),
+				([where, at]) => {
+					const storage = (where: StorageName): Storage => (where === "localStorage" ? window.localStorage : window.sessionStorage);
+
+					return storage(where).getItem(at);
+				},
 				[name, key] as const,
 			),
 		set: async (key, value) => {
 			await page.evaluate(
-				([where, at, next]) => (window as unknown as Record<string, Storage>)[where].setItem(at, next),
+				([where, at, next]) => {
+					const storage = (where: StorageName): Storage => (where === "localStorage" ? window.localStorage : window.sessionStorage);
+					storage(where).setItem(at, next);
+				},
 				[name, key, value] as const,
 			);
 		},
 		remove: async (key) => {
 			await page.evaluate(
-				([where, at]) => (window as unknown as Record<string, Storage>)[where].removeItem(at),
+				([where, at]) => {
+					const storage = (where: StorageName): Storage => (where === "localStorage" ? window.localStorage : window.sessionStorage);
+					storage(where).removeItem(at);
+				},
 				[name, key] as const,
 			);
 		},
 		clear: async () => {
 			await page.evaluate(
-				([where]) => (window as unknown as Record<string, Storage>)[where].clear(),
+				([where]) => {
+					const storage = (where: StorageName): Storage => (where === "localStorage" ? window.localStorage : window.sessionStorage);
+					storage(where).clear();
+				},
 				[name] as const,
 			);
 		},

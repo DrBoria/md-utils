@@ -140,15 +140,30 @@
 			"import": "./dist/hash/node/index.js",
 			"default": "./dist/hash/node/index.js"
 		},
+		"./hash/config": {
+			"types": "./dist/types/hash/config.d.ts",
+			"import": "./dist/hash/config.js",
+			"default": "./dist/hash/config.js"
+		},
 		"./index": {
 			"types": "./dist/types/index/index.d.ts",
 			"import": "./dist/index/index.js",
 			"default": "./dist/index/index.js"
 		},
-		"./import-graph": {
-			"types": "./dist/types/import-graph/index.d.ts",
-			"import": "./dist/import-graph.js",
-			"default": "./dist/import-graph.js"
+		"./index/persist": {
+			"types": "./dist/types/index/persist.d.ts",
+			"import": "./dist/index/persist.js",
+			"default": "./dist/index/persist.js"
+		},
+		"./index/cache": {
+			"types": "./dist/types/index/cache.d.ts",
+			"import": "./dist/index/cache.js",
+			"default": "./dist/index/cache.js"
+		},
+		"./graph": {
+			"types": "./dist/types/graph.d.ts",
+			"import": "./dist/graph.js",
+			"default": "./dist/graph.js"
 		},
 		"./parallelism": {
 			"types": "./dist/types/parallelism/index.d.ts",
@@ -179,6 +194,16 @@
 			"types": "./dist/types/fs/index.d.ts",
 			"import": "./dist/fs.js",
 			"default": "./dist/fs.js"
+		},
+		"./fs/aliases": {
+			"types": "./dist/types/fs/aliases.d.ts",
+			"import": "./dist/fs/aliases.js",
+			"default": "./dist/fs/aliases.js"
+		},
+		"./fs/imports": {
+			"types": "./dist/types/fs/imports.d.ts",
+			"import": "./dist/fs/imports.js",
+			"default": "./dist/fs/imports.js"
 		},
 		"./tests": {
 			"types": "./dist/types/tests/index.d.ts",
@@ -254,8 +279,14 @@
 			"index": [
 				"./dist/types/index/index.d.ts"
 			],
-			"import-graph": [
-				"./dist/types/import-graph/index.d.ts"
+			"index/persist": [
+				"./dist/types/index/persist.d.ts"
+			],
+			"index/cache": [
+				"./dist/types/index/cache.d.ts"
+			],
+			"graph": [
+				"./dist/types/graph.d.ts"
 			],
 			"parallelism": [
 				"./dist/types/parallelism/index.d.ts"
@@ -274,6 +305,12 @@
 			],
 			"fs": [
 				"./dist/types/fs/index.d.ts"
+			],
+			"fs/aliases": [
+				"./dist/types/fs/aliases.d.ts"
+			],
+			"fs/imports": [
+				"./dist/types/fs/imports.d.ts"
 			],
 			"tests": [
 				"./dist/types/tests/index.d.ts"
@@ -302,6 +339,9 @@
 		"url": "https://github.com/DrBoria/md-utils/issues"
 	},
 	"homepage": "https://github.com/DrBoria/md-utils#readme",
+	"dependencies": {
+		"typescript": "^5.5.4"
+	},
 	"devDependencies": {
 		"@changesets/cli": "^2.27.0",
 		"@eslint/eslintrc": "^3.1.0",
@@ -314,7 +354,6 @@
 		"eslint-plugin-import": "^2.29.1",
 		"eslint-plugin-security": "^3.0.1",
 		"prettier": "^3.3.3",
-		"typescript": "^5.5.4",
 		"vite": "^8.3.8",
 		"vitest": "^4.1.0"
 	},

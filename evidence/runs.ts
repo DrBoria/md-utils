@@ -12,7 +12,7 @@
 
 import type { Observation } from "./types";
 
-/** An item reduced to its two facts: where it is, and what kind it is. */
+/** An item reduced to its two properties: where it is, and what kind it is. */
 interface Located {
 	readonly position: number;
 	readonly form: string | null;

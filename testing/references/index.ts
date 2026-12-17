@@ -13,6 +13,7 @@ export type {
 	SheetExpectation,
 	SheetMember,
 	SheetMessage,
+	SheetRerun,
 	SheetRun,
 	SheetRunOptions,
 } from "./types";
