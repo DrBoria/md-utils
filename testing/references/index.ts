@@ -6,6 +6,15 @@
 
 export { runReferenceSheet } from "./run";
 export { diffSheet, sheetKeys } from "./sheet";
+export {
+	categoryOfReferenceSheet,
+	listReferenceSheets,
+	readSheetExpectation,
+	readSheetRerun,
+	ruleIdsOf,
+	weightsOfCategory,
+	writeReferenceConfig,
+} from "./suite";
 export type {
 	RunReportFile,
 	RunReportMessage,
@@ -17,3 +26,4 @@ export type {
 	SheetRun,
 	SheetRunOptions,
 } from "./types";
+export type { RawExpectedFinding, RawExpectedMember, RawExpectedSheet, ReferenceConfigSpec, ReferenceSheet } from "./suite";

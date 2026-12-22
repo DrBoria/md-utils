@@ -12,4 +12,5 @@ export { relPosix } from "./rel-posix";
 export { walk } from "./walk";
 export { writeFileAtomic } from "./write-file-atomic";
 export { isWithin } from "./within";
+export { matchAliasPrefix, stripTrailingSlash, toPosixPath } from "./posix-helpers";
 export type { FindRepoRootOptions, WalkOptions } from "./types";

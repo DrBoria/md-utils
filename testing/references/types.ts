@@ -9,8 +9,6 @@
 export interface SheetRunOptions {
 	/** Absolute; the folder that holds the sheet files. It is only ever read. */
 	sheetDir: string;
-	/** Absolute; a new sub-folder for the copy is created inside it. */
-	workDir: string;
 	/** Absolute; the eslint package folder (it holds `bin/eslint.js`). */
 	eslintDir: string;
 	/** Absolute; copied into the run folder as `sheet-eslint.config.cjs`. */
@@ -19,8 +17,8 @@ export interface SheetRunOptions {
 	ruleOptions?: readonly unknown[];
 	/** Targets linted inside the run folder, e.g. `["."]`. */
 	patterns: readonly string[];
-	/** Only messages of this rule id are kept. */
-	ruleId: string;
+	/** Messages of this rule id (or these rule ids) are kept; every other rule counts as foreign. */
+	ruleId: string | readonly string[];
 	/** The child is SIGKILLed when this many milliseconds pass. */
 	timeoutMs: number;
 	/** Files copied out of the run folder before it is removed. */
@@ -39,6 +37,8 @@ export interface SheetRunOptions {
 
 /** One message of the linted rule, with its place in the run folder. */
 export interface SheetMessage {
+	/** The id of the rule that printed the message. */
+	ruleId: string | null;
 	/** POSIX path relative to the run folder. */
 	path: string;
 	/** The line the message starts on, when the linter stated one. */
@@ -99,9 +99,9 @@ export interface SheetRerun {
 
 /** What one whole run did: its folder, its messages and what it left behind. */
 export interface SheetRun {
-	/** Absolute path of the run folder, whether or not it still exists. */
+	/** Absolute path of the temp run folder, removed before the run returns. */
 	runDir: string;
-	/** Whether the run folder was removed after the run. */
+	/** Whether the temp run folder was removed after the run. */
 	cleanedUp: boolean;
 	/** Whether the child was killed when `timeoutMs` expired. */
 	timedOut: boolean;
@@ -145,6 +145,10 @@ export interface SheetExpectation {
 	line: number | null;
 	/** The message id or text the sheet expects. */
 	code: string;
+	/** The rule id the finding belongs to, when the sheet names one (multi-rule sheets). */
+	rule?: string;
+	/** The confidence the message text must state, compared to two decimals when the sheet names one. */
+	confidence?: number;
 	/** The severity the sheet demands, when it demands one. */
 	severity?: 1 | 2;
 	/**
@@ -158,7 +162,7 @@ export interface SheetExpectation {
 
 /** What holding a sheet against a run found. */
 export interface SheetDiff {
-	/** True when nothing is missing, nothing is extra, no severity differs and no group disagrees. */
+	/** True when nothing is missing, nothing is extra, no severity, confidence or group disagrees. */
 	ok: boolean;
 	/** Keys the sheet demands that the run did not print. */
 	missing: readonly string[];
@@ -166,6 +170,8 @@ export interface SheetDiff {
 	unexpected: readonly string[];
 	/** Keys both sides hold with different severities. */
 	severityMismatch: readonly string[];
+	/** Keys whose printed confidence differs from the confidence the sheet demands. */
+	confidenceMismatch: readonly string[];
 	/** Human-readable disagreements between a group's message and the members the sheet states. */
 	members: readonly string[];
 }

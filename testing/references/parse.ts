@@ -1,10 +1,13 @@
 // ── THE LINTER'S JSON, READ AS PLAIN DATA ───────────────────────────────────
 //
 // The child prints one JSON array, one entry per linted file. Nothing here knows
-// a rule: the id arrives as an argument and decides which messages are kept and
-// which are only counted. The text is narrowed field by field, so a shape the
-// linter never prints is an error, not a quiet zero.
+// a rule: the id (or the set of ids) arrives as an argument and decides which
+// messages are kept and which are only counted. Every kept message carries its
+// rule id — a sheet of several rules compares findings by rule as well as by
+// place. The text is narrowed field by field, so a shape the linter never prints
+// is an error, not a quiet zero.
 
+import { realpathSync } from "node:fs";
 import { relative, sep } from "node:path";
 
 import type { SheetMessage } from "./types";
@@ -32,7 +35,17 @@ const severityOf = (value: unknown): 1 | 2 => {
 	throw new Error(`reference sheet: eslint printed an unknown severity (${String(value)})`);
 };
 
-const posixOf = (runDir: string, file: string): string => relative(runDir, file).split(sep).join("/");
+/** The physical spelling of a path when it exists (a symlinked root resolves to the real one). */
+const physicalOf = (file: string): string => {
+	try {
+		return realpathSync.native(file);
+	} catch {
+		return file;
+	}
+};
+
+const posixOf = (runDir: string, file: string): string =>
+	relative(physicalOf(runDir), physicalOf(file)).split(sep).join("/");
 
 const compareText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
@@ -50,9 +63,11 @@ const messageOf = (raw: unknown, runDir: string, filePath: string): ParsedMessag
 	const record = raw as Record<string, unknown>;
 	if (typeof record.message !== "string") return null;
 
+	const ruleId = typeof record.ruleId === "string" ? record.ruleId : null;
 	return {
-		ruleId: typeof record.ruleId === "string" ? record.ruleId : null,
+		ruleId,
 		message: {
+			ruleId,
 			path: posixOf(runDir, filePath),
 			line: typeof record.line === "number" && Number.isFinite(record.line) ? record.line : null,
 			column: typeof record.column === "number" && Number.isFinite(record.column) ? record.column : null,
@@ -78,8 +93,8 @@ const resultsOf = (stdout: string, stderr: string): readonly unknown[] => {
 	return parsed;
 };
 
-/** Read the child's JSON: the caller's messages, and how many other rules printed. */
-const readLintJson = (input: { stdout: string; stderr: string; ruleId: string; runDir: string }): LintSummary => {
+/** Read the child's JSON: the messages of the named rules, and how many other rules printed. */
+const readLintJson = (input: { stdout: string; stderr: string; ruleIds: ReadonlySet<string>; runDir: string }): LintSummary => {
 	const results = resultsOf(input.stdout, input.stderr);
 	const messages: SheetMessage[] = [];
 	let otherRuleMessages = 0;
@@ -91,7 +106,7 @@ const readLintJson = (input: { stdout: string; stderr: string; ruleId: string; r
 		for (const entry of printed) {
 			const parsed = messageOf(entry, input.runDir, result.filePath);
 			if (parsed === null) continue;
-			if (parsed.ruleId === input.ruleId) messages.push(parsed.message);
+			if (parsed.ruleId !== null && input.ruleIds.has(parsed.ruleId)) messages.push(parsed.message);
 			else otherRuleMessages += 1;
 		}
 	}
@@ -100,6 +115,7 @@ const readLintJson = (input: { stdout: string; stderr: string; ruleId: string; r
 			compareText(left.path, right.path) ||
 			compareCount(left.line, right.line) ||
 			compareCount(left.column, right.column) ||
+			compareText(left.ruleId ?? "", right.ruleId ?? "") ||
 			compareText(left.message, right.message),
 	);
 

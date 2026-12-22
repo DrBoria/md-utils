@@ -61,4 +61,29 @@ const similarity = (config: ScoringConfig, observations: readonly Observation[])
 	return Object.freeze({ score, categories: Object.freeze(categories) });
 };
 
-export { scoreCategory, similarity };
+/**
+ * The category whose weighted score contributes most to the similarity: the
+ * top contribution is `weight * score`; a tie keeps the first key in map order
+ * and an empty map gives `""`.
+ */
+const leadingCategory = (
+	scores: Readonly<Record<string, number>>,
+	weights: Readonly<Record<string, number>>,
+): string => {
+	let best = "";
+	let bestContribution = 0;
+	let first = true;
+	for (const [id, score] of Object.entries(scores)) {
+		const value = Number.isFinite(score) ? score : 0;
+		const contribution = (weights[id] ?? 0) * value;
+		if (first || contribution > bestContribution) {
+			best = id;
+			bestContribution = contribution;
+			first = false;
+		}
+	}
+
+	return best;
+};
+
+export { leadingCategory, scoreCategory, similarity };

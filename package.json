@@ -1,368 +1,495 @@
 {
-	"name": "@md-code/utils",
-	"version": "0.0.4",
-	"private": false,
-	"packageManager": "pnpm@10.18.3",
-	"engines": {
-		"node": ">=22.13.0"
-	},
-	"publishConfig": {
-		"access": "public"
-	},
-	"type": "module",
-	"description": "Independent primitive utilities: math, text, collection, mapping, similarity, format, evidence, algos and node helpers.",
-	"main": "./dist/index.js",
-	"types": "./dist/types/index.d.ts",
-	"files": [
-		"dist",
-		"README.md",
-		"CHANGELOG.md"
-	],
-	"sideEffects": false,
-	"exports": {
-		".": {
-			"types": "./dist/types/index.d.ts",
-			"import": "./dist/index.js",
-			"default": "./dist/index.js"
-		},
-		"./date": {
-			"types": "./dist/types/date/index.d.ts",
-			"import": "./dist/date.js",
-			"default": "./dist/date.js"
-		},
-		"./mapping": {
-			"types": "./dist/types/mapping/index.d.ts",
-			"import": "./dist/mapping.js",
-			"default": "./dist/mapping.js"
-		},
-		"./mapping/mergeDeep": {
-			"types": "./dist/types/mapping/mergeDeep.d.ts",
-			"import": "./dist/mapping/mergeDeep.js",
-			"default": "./dist/mapping/mergeDeep.js"
-		},
-		"./text": {
-			"types": "./dist/types/text/index.d.ts",
-			"import": "./dist/text.js",
-			"default": "./dist/text.js"
-		},
-		"./text/fuzzy": {
-			"types": "./dist/types/text/fuzzy.d.ts",
-			"import": "./dist/text/fuzzy.js",
-			"default": "./dist/text/fuzzy.js"
-		},
-		"./debounce": {
-			"types": "./dist/types/function/debounce.d.ts",
-			"import": "./dist/debounce.js",
-			"default": "./dist/debounce.js"
-		},
-		"./withPagination": {
-			"types": "./dist/types/collection/page.d.ts",
-			"import": "./dist/withPagination.js",
-			"default": "./dist/withPagination.js"
-		},
-		"./collection": {
-			"types": "./dist/types/collection/index.d.ts",
-			"import": "./dist/collection.js",
-			"default": "./dist/collection.js"
-		},
-		"./math": {
-			"types": "./dist/types/math/index.d.ts",
-			"import": "./dist/math.js",
-			"default": "./dist/math.js"
-		},
-		"./format": {
-			"types": "./dist/types/format/index.d.ts",
-			"import": "./dist/format.js",
-			"default": "./dist/format.js"
-		},
-		"./function": {
-			"types": "./dist/types/function/index.d.ts",
-			"import": "./dist/function.js",
-			"default": "./dist/function.js"
-		},
-		"./evidence": {
-			"types": "./dist/types/evidence/index.d.ts",
-			"import": "./dist/evidence.js",
-			"default": "./dist/evidence.js"
-		},
-		"./evidence/scoring": {
-			"types": "./dist/types/evidence/scoring/index.d.ts",
-			"import": "./dist/evidence/scoring.js",
-			"default": "./dist/evidence/scoring.js"
-		},
-		"./testing/references": {
-			"types": "./dist/types/testing/references/index.d.ts",
-			"import": "./dist/testing/references.js",
-			"default": "./dist/testing/references.js"
-		},
-		"./similarity": {
-			"types": "./dist/types/similarity/index.d.ts",
-			"import": "./dist/similarity.js",
-			"default": "./dist/similarity.js"
-		},
-		"./similarity/type-similarity": {
-			"types": "./dist/types/similarity/type-similarity.d.ts",
-			"import": "./dist/similarity.js",
-			"default": "./dist/similarity.js"
-		},
-		"./algos": {
-			"types": "./dist/types/algos/index.d.ts",
-			"import": "./dist/algos.js",
-			"default": "./dist/algos.js"
-		},
-		"./chain": {
-			"types": "./dist/types/chain/index.d.ts",
-			"import": "./dist/chain.js",
-			"default": "./dist/chain.js"
-		},
-		"./chain/node": {
-			"types": "./dist/types/chain/node.d.ts",
-			"import": "./dist/chain/node.js",
-			"default": "./dist/chain/node.js"
-		},
-		"./json": {
-			"types": "./dist/types/json/index.d.ts",
-			"import": "./dist/json.js",
-			"default": "./dist/json.js"
-		},
-		"./json/node": {
-			"types": "./dist/types/json/node.d.ts",
-			"import": "./dist/json/node.js",
-			"default": "./dist/json/node.js"
-		},
-		"./hash": {
-			"types": "./dist/types/hash/index.d.ts",
-			"import": "./dist/hash.js",
-			"default": "./dist/hash.js"
-		},
-		"./hash/node": {
-			"types": "./dist/types/hash/node/index.d.ts",
-			"import": "./dist/hash/node/index.js",
-			"default": "./dist/hash/node/index.js"
-		},
-		"./hash/config": {
-			"types": "./dist/types/hash/config.d.ts",
-			"import": "./dist/hash/config.js",
-			"default": "./dist/hash/config.js"
-		},
-		"./index": {
-			"types": "./dist/types/index/index.d.ts",
-			"import": "./dist/index/index.js",
-			"default": "./dist/index/index.js"
-		},
-		"./index/persist": {
-			"types": "./dist/types/index/persist.d.ts",
-			"import": "./dist/index/persist.js",
-			"default": "./dist/index/persist.js"
-		},
-		"./index/cache": {
-			"types": "./dist/types/index/cache.d.ts",
-			"import": "./dist/index/cache.js",
-			"default": "./dist/index/cache.js"
-		},
-		"./graph": {
-			"types": "./dist/types/graph.d.ts",
-			"import": "./dist/graph.js",
-			"default": "./dist/graph.js"
-		},
-		"./parallelism": {
-			"types": "./dist/types/parallelism/index.d.ts",
-			"import": "./dist/parallelism.js",
-			"default": "./dist/parallelism.js"
-		},
-		"./profiler": {
-			"types": "./dist/types/profiler/index.d.ts",
-			"import": "./dist/profiler.js",
-			"default": "./dist/profiler.js"
-		},
-		"./logger": {
-			"types": "./dist/types/logger/index.d.ts",
-			"import": "./dist/logger.js",
-			"default": "./dist/logger.js"
-		},
-		"./process": {
-			"types": "./dist/types/process/index.d.ts",
-			"import": "./dist/process.js",
-			"default": "./dist/process.js"
-		},
-		"./errors": {
-			"types": "./dist/types/errors/index.d.ts",
-			"import": "./dist/errors.js",
-			"default": "./dist/errors.js"
-		},
-		"./fs": {
-			"types": "./dist/types/fs/index.d.ts",
-			"import": "./dist/fs.js",
-			"default": "./dist/fs.js"
-		},
-		"./fs/aliases": {
-			"types": "./dist/types/fs/aliases.d.ts",
-			"import": "./dist/fs/aliases.js",
-			"default": "./dist/fs/aliases.js"
-		},
-		"./fs/imports": {
-			"types": "./dist/types/fs/imports.d.ts",
-			"import": "./dist/fs/imports.js",
-			"default": "./dist/fs/imports.js"
-		},
-		"./tests": {
-			"types": "./dist/types/tests/index.d.ts",
-			"import": "./dist/tests.js",
-			"default": "./dist/tests.js"
-		}
-	},
-	"typesVersions": {
-		"*": {
-			"date": [
-				"./dist/types/date/index.d.ts"
-			],
-			"mapping": [
-				"./dist/types/mapping/index.d.ts"
-			],
-			"mapping/mergeDeep": [
-				"./dist/types/mapping/mergeDeep.d.ts"
-			],
-			"text": [
-				"./dist/types/text/index.d.ts"
-			],
-			"text/fuzzy": [
-				"./dist/types/text/fuzzy.d.ts"
-			],
-			"debounce": [
-				"./dist/types/function/debounce.d.ts"
-			],
-			"withPagination": [
-				"./dist/types/collection/page.d.ts"
-			],
-			"collection": [
-				"./dist/types/collection/index.d.ts"
-			],
-			"math": [
-				"./dist/types/math/index.d.ts"
-			],
-			"format": [
-				"./dist/types/format/index.d.ts"
-			],
-			"function": [
-				"./dist/types/function/index.d.ts"
-			],
-			"evidence": [
-				"./dist/types/evidence/index.d.ts"
-			],
-			"similarity": [
-				"./dist/types/similarity/index.d.ts"
-			],
-			"similarity/type-similarity": [
-				"./dist/types/similarity/type-similarity.d.ts"
-			],
-			"algos": [
-				"./dist/types/algos/index.d.ts"
-			],
-			"chain": [
-				"./dist/types/chain/index.d.ts"
-			],
-			"chain/node": [
-				"./dist/types/chain/node.d.ts"
-			],
-			"json": [
-				"./dist/types/json/index.d.ts"
-			],
-			"json/node": [
-				"./dist/types/json/node.d.ts"
-			],
-			"hash": [
-				"./dist/types/hash/index.d.ts"
-			],
-			"hash/node": [
-				"./dist/types/hash/node/index.d.ts"
-			],
-			"index": [
-				"./dist/types/index/index.d.ts"
-			],
-			"index/persist": [
-				"./dist/types/index/persist.d.ts"
-			],
-			"index/cache": [
-				"./dist/types/index/cache.d.ts"
-			],
-			"graph": [
-				"./dist/types/graph.d.ts"
-			],
-			"parallelism": [
-				"./dist/types/parallelism/index.d.ts"
-			],
-			"profiler": [
-				"./dist/types/profiler/index.d.ts"
-			],
-			"logger": [
-				"./dist/types/logger/index.d.ts"
-			],
-			"process": [
-				"./dist/types/process/index.d.ts"
-			],
-			"errors": [
-				"./dist/types/errors/index.d.ts"
-			],
-			"fs": [
-				"./dist/types/fs/index.d.ts"
-			],
-			"fs/aliases": [
-				"./dist/types/fs/aliases.d.ts"
-			],
-			"fs/imports": [
-				"./dist/types/fs/imports.d.ts"
-			],
-			"tests": [
-				"./dist/types/tests/index.d.ts"
-			]
-		}
-	},
-	"scripts": {
-		"format": "prettier --write \"**/*.{ts,tsx,js,jsx,css,json}\" --ignore-path .prettierignore",
-		"format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,css,json}\" --ignore-path .prettierignore",
-		"typecheck": "tsc -p tsconfig.json --noEmit",
-		"test": "vitest run --passWithNoTests",
-		"lint": "eslint .",
-		"build": "vite build && npm run types",
-		"types": "node scripts/emit-types.mjs",
-		"version-packages": "changeset version",
-		"release": "pnpm build && changeset publish"
-	},
-	"keywords": [],
-	"author": "DrBoria <dr.boria@gmail.com>",
-	"license": "Apache-2.0",
-	"repository": {
-		"type": "git",
-		"url": "git+https://github.com/DrBoria/md-utils.git"
-	},
-	"bugs": {
-		"url": "https://github.com/DrBoria/md-utils/issues"
-	},
-	"homepage": "https://github.com/DrBoria/md-utils#readme",
-	"dependencies": {
-		"typescript": "^5.5.4"
-	},
-	"devDependencies": {
-		"@changesets/cli": "^2.27.0",
-		"@eslint/eslintrc": "^3.1.0",
-		"@eslint/js": "^9.9.1",
-		"@types/node": "^22.13.10",
-		"@typescript-eslint/eslint-plugin": "^7.18.0",
-		"@typescript-eslint/parser": "^7.18.0",
-		"eslint": "^9.22.0",
-		"eslint-plugin-anti-trojan-source": "^1.1.1",
-		"eslint-plugin-import": "^2.29.1",
-		"eslint-plugin-security": "^3.0.1",
-		"prettier": "^3.3.3",
-		"vite": "^8.3.8",
-		"vitest": "^4.1.0"
-	},
-	"peerDependencies": {
-		"playwright": "^1.65.2"
-	},
-	"peerDependenciesMeta": {
-		"playwright": {
-			"optional": true
-		}
-	}
+  "name": "@md-code/utils",
+  "version": "0.0.4",
+  "private": false,
+  "packageManager": "pnpm@10.18.3",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "description": "Independent primitive utilities: math, text, collection, mapping, similarity, format, evidence, algos and node helpers.",
+  "main": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./date": {
+      "types": "./dist/types/date/index.d.ts",
+      "import": "./dist/date.js",
+      "default": "./dist/date.js"
+    },
+    "./mapping": {
+      "types": "./dist/types/mapping/index.d.ts",
+      "import": "./dist/mapping.js",
+      "default": "./dist/mapping.js"
+    },
+    "./mapping/mergeDeep": {
+      "types": "./dist/types/mapping/mergeDeep.d.ts",
+      "import": "./dist/mapping/mergeDeep.js",
+      "default": "./dist/mapping/mergeDeep.js"
+    },
+    "./text": {
+      "types": "./dist/types/text/index.d.ts",
+      "import": "./dist/text.js",
+      "default": "./dist/text.js"
+    },
+    "./text/fuzzy": {
+      "types": "./dist/types/text/fuzzy.d.ts",
+      "import": "./dist/text/fuzzy.js",
+      "default": "./dist/text/fuzzy.js"
+    },
+    "./debounce": {
+      "types": "./dist/types/function/debounce.d.ts",
+      "import": "./dist/debounce.js",
+      "default": "./dist/debounce.js"
+    },
+    "./withPagination": {
+      "types": "./dist/types/collection/page.d.ts",
+      "import": "./dist/withPagination.js",
+      "default": "./dist/withPagination.js"
+    },
+    "./collection": {
+      "types": "./dist/types/collection/index.d.ts",
+      "import": "./dist/collection.js",
+      "default": "./dist/collection.js"
+    },
+    "./collection/counter": {
+      "types": "./dist/types/collection/counter.d.ts",
+      "import": "./dist/collection/counter.js",
+      "default": "./dist/collection/counter.js"
+    },
+    "./collection/lookup": {
+      "types": "./dist/types/collection/lookup.d.ts",
+      "import": "./dist/collection/lookup.js",
+      "default": "./dist/collection/lookup.js"
+    },
+    "./math": {
+      "types": "./dist/types/math/index.d.ts",
+      "import": "./dist/math.js",
+      "default": "./dist/math.js"
+    },
+    "./format": {
+      "types": "./dist/types/format/index.d.ts",
+      "import": "./dist/format.js",
+      "default": "./dist/format.js"
+    },
+    "./function": {
+      "types": "./dist/types/function/index.d.ts",
+      "import": "./dist/function.js",
+      "default": "./dist/function.js"
+    },
+    "./evidence": {
+      "types": "./dist/types/evidence/index.d.ts",
+      "import": "./dist/evidence.js",
+      "default": "./dist/evidence.js"
+    },
+    "./evidence/scoring": {
+      "types": "./dist/types/evidence/scoring/index.d.ts",
+      "import": "./dist/evidence/scoring.js",
+      "default": "./dist/evidence/scoring.js"
+    },
+    "./testing/references": {
+      "types": "./dist/types/testing/references/index.d.ts",
+      "import": "./dist/testing/references.js",
+      "default": "./dist/testing/references.js"
+    },
+    "./algos": {
+      "types": "./dist/types/algos/index.d.ts",
+      "import": "./dist/algos.js",
+      "default": "./dist/algos.js"
+    },
+    "./algos/classes": {
+      "types": "./dist/types/algos/classes.d.ts",
+      "import": "./dist/algos/classes.js",
+      "default": "./dist/algos/classes.js"
+    },
+    "./algos/partition-topological-batches": {
+      "types": "./dist/types/algos/partition-topological-batches.d.ts",
+      "import": "./dist/algos/partition-topological-batches.js",
+      "default": "./dist/algos/partition-topological-batches.js"
+    },
+    "./chain": {
+      "types": "./dist/types/chain/index.d.ts",
+      "import": "./dist/chain.js",
+      "default": "./dist/chain.js"
+    },
+    "./chain/node": {
+      "types": "./dist/types/chain/node.d.ts",
+      "import": "./dist/chain/node.js",
+      "default": "./dist/chain/node.js"
+    },
+    "./json": {
+      "types": "./dist/types/json/index.d.ts",
+      "import": "./dist/json.js",
+      "default": "./dist/json.js"
+    },
+    "./json/node": {
+      "types": "./dist/types/json/node.d.ts",
+      "import": "./dist/json/node.js",
+      "default": "./dist/json/node.js"
+    },
+    "./hash": {
+      "types": "./dist/types/hash/index.d.ts",
+      "import": "./dist/hash.js",
+      "default": "./dist/hash.js"
+    },
+    "./hash/layer-hash": {
+      "types": "./dist/types/hash/layer-hash.d.ts",
+      "import": "./dist/hash/layer-hash.js",
+      "default": "./dist/hash/layer-hash.js"
+    },
+    "./graph": {
+      "types": "./dist/types/graph.d.ts",
+      "import": "./dist/graph.js",
+      "default": "./dist/graph.js"
+    },
+    "./parallelism": {
+      "types": "./dist/types/parallelism/index.d.ts",
+      "import": "./dist/parallelism.js",
+      "default": "./dist/parallelism.js"
+    },
+    "./logger": {
+      "types": "./dist/types/logger/index.d.ts",
+      "import": "./dist/logger.js",
+      "default": "./dist/logger.js"
+    },
+    "./errors": {
+      "types": "./dist/types/errors/index.d.ts",
+      "import": "./dist/errors.js",
+      "default": "./dist/errors.js"
+    },
+    "./fs": {
+      "types": "./dist/types/fs/index.d.ts",
+      "import": "./dist/fs.js",
+      "default": "./dist/fs.js"
+    },
+    "./fs/aliases": {
+      "types": "./dist/types/fs/aliases.d.ts",
+      "import": "./dist/fs/aliases.js",
+      "default": "./dist/fs/aliases.js"
+    },
+    "./fs/imports": {
+      "types": "./dist/types/fs/imports.d.ts",
+      "import": "./dist/fs/imports.js",
+      "default": "./dist/fs/imports.js"
+    },
+    "./testing": {
+      "types": "./dist/types/testing/index.d.ts",
+      "import": "./dist/testing.js",
+      "default": "./dist/testing.js"
+    },
+    "./csr": {
+      "types": "./dist/types/csr/index.d.ts",
+      "import": "./dist/csr.js",
+      "default": "./dist/csr.js"
+    },
+    "./csr/pair-selection": {
+      "types": "./dist/types/csr/pair-selection.d.ts",
+      "import": "./dist/csr/pair-selection.js",
+      "default": "./dist/csr/pair-selection.js"
+    },
+    "./csr/edge-walk": {
+      "types": "./dist/types/csr/edge-walk.d.ts",
+      "import": "./dist/csr/edge-walk.js",
+      "default": "./dist/csr/edge-walk.js"
+    },
+    "./normalize": {
+      "types": "./dist/types/normalize/index.d.ts",
+      "import": "./dist/normalize.js",
+      "default": "./dist/normalize.js"
+    },
+    "./normalize/glob-match": {
+      "types": "./dist/types/normalize/glob-match.d.ts",
+      "import": "./dist/normalize/glob-match.js",
+      "default": "./dist/normalize/glob-match.js"
+    },
+    "./normalize/span": {
+      "types": "./dist/types/normalize/span.d.ts",
+      "import": "./dist/normalize/span.js",
+      "default": "./dist/normalize/span.js"
+    },
+    "./normalize/css": {
+      "types": "./dist/types/normalize/css/index.d.ts",
+      "import": "./dist/normalize/css.js",
+      "default": "./dist/normalize/css.js"
+    },
+    "./normalize/css/canonical-css": {
+      "types": "./dist/types/normalize/css/canonical-css.d.ts",
+      "import": "./dist/normalize/css/canonical-css.js",
+      "default": "./dist/normalize/css/canonical-css.js"
+    },
+    "./normalize/css/tailwind-css": {
+      "types": "./dist/types/normalize/css/tailwind-css.d.ts",
+      "import": "./dist/normalize/css/tailwind-css.js",
+      "default": "./dist/normalize/css/tailwind-css.js"
+    },
+    "./normalize/css/styled-css": {
+      "types": "./dist/types/normalize/css/styled-css.d.ts",
+      "import": "./dist/normalize/css/styled-css.js",
+      "default": "./dist/normalize/css/styled-css.js"
+    },
+    "./normalize/css/scss-css": {
+      "types": "./dist/types/normalize/css/scss-css.d.ts",
+      "import": "./dist/normalize/css/scss-css.js",
+      "default": "./dist/normalize/css/scss-css.js"
+    },
+    "./normalize/ast": {
+      "types": "./dist/types/normalize/ast/index.d.ts",
+      "import": "./dist/normalize/ast.js",
+      "default": "./dist/normalize/ast.js"
+    },
+    "./normalize/ast/ts-layers": {
+      "types": "./dist/types/normalize/ast/ts-layers.d.ts",
+      "import": "./dist/normalize/ast/ts-layers.js",
+      "default": "./dist/normalize/ast/ts-layers.js"
+    },
+    "./normalize/markup": {
+      "types": "./dist/types/normalize/markup/index.d.ts",
+      "import": "./dist/normalize/markup.js",
+      "default": "./dist/normalize/markup.js"
+    },
+    "./normalize/markup/tag-closeness": {
+      "types": "./dist/types/normalize/markup/tag-closeness.d.ts",
+      "import": "./dist/normalize/markup/tag-closeness.js",
+      "default": "./dist/normalize/markup/tag-closeness.js"
+    },
+    "./normalize/markup/react-html": {
+      "types": "./dist/types/normalize/markup/react-html.d.ts",
+      "import": "./dist/normalize/markup/react-html.js",
+      "default": "./dist/normalize/markup/react-html.js"
+    },
+    "./normalize/markup/vue-html": {
+      "types": "./dist/types/normalize/markup/vue-html.d.ts",
+      "import": "./dist/normalize/markup/vue-html.js",
+      "default": "./dist/normalize/markup/vue-html.js"
+    },
+    "./normalize/markup/angular-html": {
+      "types": "./dist/types/normalize/markup/angular-html.d.ts",
+      "import": "./dist/normalize/markup/angular-html.js",
+      "default": "./dist/normalize/markup/angular-html.js"
+    },
+    "./match/blob": {
+      "types": "./dist/types/match/blob.d.ts",
+      "import": "./dist/match/blob.js",
+      "default": "./dist/match/blob.js"
+    },
+    "./report/phrases": {
+      "types": "./dist/types/report/phrases/index.d.ts",
+      "import": "./dist/report/phrases.js",
+      "default": "./dist/report/phrases.js"
+    }
+  },
+  "typesVersions": {
+    "*": {
+      "date": [
+        "./dist/types/date/index.d.ts"
+      ],
+      "report/phrases": [
+        "./dist/types/report/phrases/index.d.ts"
+      ],
+      "mapping": [
+        "./dist/types/mapping/index.d.ts"
+      ],
+      "mapping/mergeDeep": [
+        "./dist/types/mapping/mergeDeep.d.ts"
+      ],
+      "text": [
+        "./dist/types/text/index.d.ts"
+      ],
+      "text/fuzzy": [
+        "./dist/types/text/fuzzy.d.ts"
+      ],
+      "debounce": [
+        "./dist/types/function/debounce.d.ts"
+      ],
+      "withPagination": [
+        "./dist/types/collection/page.d.ts"
+      ],
+      "collection": [
+        "./dist/types/collection/index.d.ts"
+      ],
+      "collection/counter": [
+        "./dist/types/collection/counter.d.ts"
+      ],
+      "collection/lookup": [
+        "./dist/types/collection/lookup.d.ts"
+      ],
+      "math": [
+        "./dist/types/math/index.d.ts"
+      ],
+      "format": [
+        "./dist/types/format/index.d.ts"
+      ],
+      "function": [
+        "./dist/types/function/index.d.ts"
+      ],
+      "evidence": [
+        "./dist/types/evidence/index.d.ts"
+      ],
+      "algos": [
+        "./dist/types/algos/index.d.ts"
+      ],
+      "algos/classes": [
+        "./dist/types/algos/classes.d.ts"
+      ],
+      "algos/partition-topological-batches": [
+        "./dist/types/algos/partition-topological-batches.d.ts"
+      ],
+      "chain": [
+        "./dist/types/chain/index.d.ts"
+      ],
+      "chain/node": [
+        "./dist/types/chain/node.d.ts"
+      ],
+      "json": [
+        "./dist/types/json/index.d.ts"
+      ],
+      "json/node": [
+        "./dist/types/json/node.d.ts"
+      ],
+      "hash": [
+        "./dist/types/hash/index.d.ts"
+      ],
+      "hash/layer-hash": [
+        "./dist/types/hash/layer-hash.d.ts"
+      ],
+      "graph": [
+        "./dist/types/graph.d.ts"
+      ],
+      "parallelism": [
+        "./dist/types/parallelism/index.d.ts"
+      ],
+      "logger": [
+        "./dist/types/logger/index.d.ts"
+      ],
+      "errors": [
+        "./dist/types/errors/index.d.ts"
+      ],
+      "fs": [
+        "./dist/types/fs/index.d.ts"
+      ],
+      "fs/aliases": [
+        "./dist/types/fs/aliases.d.ts"
+      ],
+      "fs/imports": [
+        "./dist/types/fs/imports.d.ts"
+      ],
+      "testing": [
+        "./dist/types/testing/index.d.ts"
+      ],
+      "testing/references": [
+        "./dist/types/testing/references/index.d.ts"
+      ],
+      "csr": [
+        "./dist/types/csr/index.d.ts"
+      ],
+      "csr/pair-selection": [
+        "./dist/types/csr/pair-selection.d.ts"
+      ],
+      "csr/edge-walk": [
+        "./dist/types/csr/edge-walk.d.ts"
+      ],
+      "normalize": [
+        "./dist/types/normalize/index.d.ts"
+      ],
+      "normalize/glob-match": [
+        "./dist/types/normalize/glob-match.d.ts"
+      ],
+      "normalize/css/canonical-css": [
+        "./dist/types/normalize/css/canonical-css.d.ts"
+      ],
+      "normalize/css/tailwind-css": [
+        "./dist/types/normalize/css/tailwind-css.d.ts"
+      ],
+      "normalize/css/styled-css": [
+        "./dist/types/normalize/css/styled-css.d.ts"
+      ],
+      "normalize/css/scss-css": [
+        "./dist/types/normalize/css/scss-css.d.ts"
+      ],
+      "normalize/ast": [
+        "./dist/types/normalize/ast/index.d.ts"
+      ],
+      "normalize/ast/ts-layers": [
+        "./dist/types/normalize/ast/ts-layers.d.ts"
+      ],
+      "normalize/markup/tag-closeness": [
+        "./dist/types/normalize/markup/tag-closeness.d.ts"
+      ],
+      "normalize/markup/react-html": [
+        "./dist/types/normalize/markup/react-html.d.ts"
+      ],
+      "normalize/markup/vue-html": [
+        "./dist/types/normalize/markup/vue-html.d.ts"
+      ],
+      "normalize/markup/angular-html": [
+        "./dist/types/normalize/markup/angular-html.d.ts"
+      ],
+      "match/blob": [
+        "./dist/types/match/blob.d.ts"
+      ]
+    }
+  },
+  "scripts": {
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,css,json}\" --ignore-path .prettierignore",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,css,json}\" --ignore-path .prettierignore",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "lint": "eslint .",
+    "build": "vite build && npm run types",
+    "types": "node scripts/emit-types.mjs",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
+  },
+  "keywords": [],
+  "author": "DrBoria <dr.boria@gmail.com>",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/DrBoria/md-utils.git"
+  },
+  "bugs": {
+    "url": "https://github.com/DrBoria/md-utils/issues"
+  },
+  "homepage": "https://github.com/DrBoria/md-utils#readme",
+  "dependencies": {
+    "css-tree": "^3.2.1",
+    "msgpackr": "^2.1.4",
+    "typescript": "^5.5.4"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "@eslint/eslintrc": "^3.1.0",
+    "@eslint/js": "^9.9.1",
+    "@types/node": "^22.13.10",
+    "@typescript-eslint/eslint-plugin": "^7.18.0",
+    "@typescript-eslint/parser": "^7.18.0",
+    "eslint": "^9.22.0",
+    "eslint-plugin-anti-trojan-source": "^1.1.1",
+    "eslint-plugin-import": "^2.29.1",
+    "eslint-plugin-security": "^3.0.1",
+    "prettier": "^3.3.3",
+    "vite": "^8.3.8",
+    "vitest": "^4.1.0"
+  },
+  "peerDependencies": {
+    "playwright": "^1.65.2"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
+  }
 }

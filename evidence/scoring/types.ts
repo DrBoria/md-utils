@@ -5,8 +5,8 @@
 // here knows what a category or a rule MEANS — the names come from a vocabulary
 // the caller supplies.
 
-/** How one comparison ended. */
-export type EvidenceState = "match" | "mismatch" | "partial" | "unavailable" | "notApplicable";
+/** How one comparison ended: match, mismatch, unavailable or notApplicable. */
+export type EvidenceState = "match" | "mismatch" | "unavailable" | "notApplicable";
 
 /** How much one rule counts as agreement (`scoreWeight`) and as volume (`evidenceWeight`). */
 export interface RuleWeights {
@@ -42,7 +42,7 @@ export interface ScoringConfig {
  * rename, a comment or a new optional field. Consumers cache the engine's
  * answers under it, so bumping it is what makes an old cache rebuild.
  */
-export const SCORING_VERSION = 2;
+export const SCORING_VERSION = 3;
 
 /** One comparison that was put to the engine. */
 export interface Observation {
@@ -52,6 +52,25 @@ export interface Observation {
 	x?: number;
 	at?: number;
 	correlationKey?: string;
+	/** Where the element was written in the left record, per §5.0 ("Место наблюдения"). */
+	readonly a?: Place;
+	/** Where the element was written in the right record, per §5.0 ("Место наблюдения"). */
+	readonly b?: Place;
+}
+
+/**
+ * Where one element of one record lives: its line and optional column, both
+ * 0-based, like TypeScript's own positions (§2.5: origin → node → line).
+ * Per the spec (§5.0, 3-row table):
+ *   `match`             — both sides
+ *   `mismatch`          — the side the element is on (only one)
+ *   `unavailable` / `notApplicable` — none (no element in the source)
+ */
+export interface Place {
+	readonly line: number;
+	readonly column?: number;
+	readonly lineEnd?: number;
+	readonly columnEnd?: number;
 }
 
 /** The legal names: which categories exist, and which rules each one holds. */

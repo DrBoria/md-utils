@@ -15,6 +15,7 @@ export type {
 	MassItem,
 	MassResult,
 	Observation,
+	Place,
 	RuleWeights,
 	ScoredItem,
 	ScoringConfig,
@@ -24,6 +25,7 @@ export type {
 export { SCORING_VERSION } from "./types";
 export { checkConfig } from "./config";
 export { validateObservations } from "./observations";
-export { scoreCategory, similarity } from "./category";
+export { isScored, isScoredObservation, observed, placeOf, ruleWeightsOf } from "./observations";
+export { leadingCategory, scoreCategory, similarity } from "./category";
 export { confidence, confidenceOfList, mass, massOf } from "./mass";
 export { decide } from "./decide";

@@ -1,8 +1,4 @@
-// The pure entry of `@md-code/utils/hash`: the canonical spelling of JSON and the
-// composition built on it. Nothing here imports a Node builtin; crypto, fs and
-// path live in the `./node` subpath.
-export { hashJson } from "./json-hash";
-export type { DigestFn } from "./json-hash";
-export type { FingerprintJson, Json } from "./value";
-
-export { formHash } from "./form-hash";
+// The pure entry of `@md-code/utils/hash`: the layer-hash module of §3.2 and
+// nothing else (the only layer-hash module in the package).
+export { blake2b64, canonicalJson, hashConfigLayer, hashNormalizeLayer, mergeNormalizeLayers } from "./layer-hash";
+export type { NormalizeLayerPayload } from "./layer-hash";

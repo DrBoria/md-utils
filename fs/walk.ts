@@ -9,11 +9,13 @@ import type { Dirent } from "node:fs";
 
 import type { WalkOptions } from "./types";
 
-// Absolute paths of every file under `dir` whose name ends with one of `exts`,
-// in depth-first `readdirSync` order. Dot-entries and `ignoreDirs` folders are
-// skipped unless `dot` asks for them; a folder that cannot be read contributes
-// nothing (no throw) and is reported through `onUnreadable` when given.
-const walk = (dir: string, { exts, ignoreDirs, dot = false, onUnreadable }: WalkOptions): string[] => {
+// Absolute paths of every file under `dir` whose name ends with one of `exts`
+// (every file when `exts` is omitted), in depth-first `readdirSync` order.
+// Dot-entries and `ignoreDirs` folders are skipped unless `dot` asks for them,
+// and `skipDir` can drop a folder by the caller's own policy; a folder that
+// cannot be read contributes nothing (no throw) and is reported through
+// `onUnreadable` when given.
+const walk = (dir: string, { exts = [""], ignoreDirs = [], skipDir, dot = false, onUnreadable }: WalkOptions = {}): string[] => {
 	const ignoreSet = new Set(ignoreDirs);
 	const out: string[] = [];
 	const visit = (d: string): void => {
@@ -29,6 +31,7 @@ const walk = (dir: string, { exts, ignoreDirs, dot = false, onUnreadable }: Walk
 			if ((!dot && entry.name.startsWith(".")) || ignoreSet.has(entry.name)) continue;
 			const full = path.join(d, entry.name);
 			if (entry.isDirectory()) {
+				if (skipDir?.(full) === true) continue;
 				visit(full);
 			} else if (exts.some((e) => entry.name.endsWith(e))) {
 				out.push(full);

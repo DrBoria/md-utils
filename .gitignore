@@ -16,8 +16,6 @@ coverage
 # Package tarballs
 *.tgz
 
-# Local artifacts
-.artifacts
 reports
 
 # Logs

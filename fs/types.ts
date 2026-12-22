@@ -6,10 +6,14 @@
  * folders to skip are the caller's policy, never a built-in one.
  */
 type WalkOptions = {
-	// Extensions to keep, matched as a suffix of the file name.
-	exts: readonly string[];
-	// Folder names the walk never descends into.
-	ignoreDirs: readonly string[];
+	// Extensions to keep, matched as a suffix of the file name; every file
+	// when omitted.
+	exts?: readonly string[];
+	// Folder names the walk never descends into; none when omitted.
+	ignoreDirs?: readonly string[];
+	// Return true to skip one directory (absolute path): the caller's own
+	// policy, e.g. a folder its project config ignores.
+	skipDir?: (dir: string) => boolean;
 	// Visit dot-entries too. A dot directory usually holds tooling, not source,
 	// so the default skips them; a caller whose scan scope lists such folders by
 	// name opts back in.

@@ -1,0 +1,135 @@
+// packages/utils/normalize/markup/vue-html.ts (stateless, 0 dependencies on ESLint/DB)
+//
+// A Vue template read as a canonical HTML tree (§2.6, the markup row — Vue carries
+// the same relations as React, another syntax): the tags the template writes, the
+// attributes each holds, the nesting between them. Text children are discarded: the
+// tree is tags, attributes and nesting (§2.6, Example 4).
+//
+// The Vue attribute spellings map onto the same relations (§2.6): a static attribute
+// `name="value"` is `assign`; an event listener `@name="handler"` and a binding
+// `:name="expr"` are `read` of what they name. A template file is not TypeScript, so
+// no parser is built — the tag/attribute scanner reads the template as text.
+
+import type { CanonicalHtmlAttr, CanonicalHtmlNode, CanonicalHtmlTree } from "./react-html";
+import { spanOfText } from "../span";
+import type { NormalizeResult, OriginSpan, Relation } from "../types";
+
+// --- the scanner ------------------------------------------------------------------------------------
+
+/** One element of a template: tag name, attribute units, children, line. */
+interface ScanElement {
+	readonly tag: string;
+	readonly attrs: readonly ScanAttr[];
+	/** Mutable while the scan runs, frozen in the returned node. */
+	children: ScanElement[];
+	readonly line: number;
+	/** The span of the written element — its whole opening tag, 0-based (§2.5, §5.0). */
+	readonly origin: OriginSpan;
+}
+
+interface ScanAttr {
+	readonly name: string;
+	readonly kind: "static" | "bind" | "event";
+	readonly value: string;
+}
+
+/**
+ * The template's elements, read from the opening tags in source order: `<Section>`
+ * opens, `</Section>` closes, `<Badge … />` is a leaf. A tag is its written name;
+ * the nesting follows the close tags.
+ */
+const scanElements = (text: string): readonly ScanElement[] => {
+	const roots: ScanElement[] = [];
+	const stack: ScanElement[] = [];
+	const push = (element: ScanElement): void => {
+		if (stack.length === 0) roots.push(element);
+		else stack[stack.length - 1]?.children.push(element);
+	};
+	const pattern = /<\/?([A-Za-z][\w.-]*)([^>]*?)(\/?)>/g;
+	let match: RegExpExecArray | null;
+	while ((match = pattern.exec(text)) !== null) {
+		const tag = match[1];
+		const attrText = match[2];
+		const selfClosing = match[3] === "/";
+		const closing = text[match.index] === "<" && text[match.index + 1] === "/";
+		const line = text.slice(0, match.index).split("\n").length - 1;
+		if (tag === undefined) continue;
+		if (closing) {
+			stack.pop(); // the matching close tag ends this element
+			continue;
+		}
+		const element: ScanElement = {
+			tag,
+			attrs: scanAttrs(attrText),
+			children: [],
+			line,
+			origin: spanOfText(text, match.index, match.index + match[0].length),
+		};
+		push(element);
+		if (!selfClosing) stack.push(element);
+	}
+	return roots;
+};
+
+/** The attributes of one opening tag, in source order: name, spelling kind, value. */
+const scanAttrs = (attrText: string): readonly ScanAttr[] => {
+	const attrs: ScanAttr[] = [];
+	const pattern = /(?:@|:|v-bind:|v-on:)?([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+	let match: RegExpExecArray | null;
+	while ((match = pattern.exec(attrText)) !== null) {
+		const name = match[1];
+		const value = match[2] ?? match[3] ?? "";
+		const raw = match[0];
+		if (name === undefined) continue;
+		const kind: ScanAttr["kind"] = raw.startsWith("@") || raw.startsWith("v-on:") ? "event" : raw.startsWith(":") || raw.startsWith("v-bind:") ? "bind" : "static";
+		attrs.push({ name, kind, value });
+	}
+	return attrs;
+};
+
+// --- the normalizer -----------------------------------------------------------------------------------
+
+/** The relations one scanned element carries (§2.6): `call` (framework) per tag, `read` per event/binding, `assign` per static attribute. */
+const elementRelationsOf = (element: ScanElement): readonly Relation[] => {
+	const relations: Relation[] = [{ from: element.tag, kind: "call", subkind: "framework", target: element.tag, line: element.line }];
+	for (const attr of element.attrs) {
+		if (attr.kind === "static") {
+			relations.push({ from: element.tag, kind: "assign", subkind: null, target: attr.name, line: element.line });
+		} else {
+			relations.push({ from: element.tag, kind: "read", subkind: null, target: attr.value, line: element.line });
+		}
+	}
+	return relations;
+};
+
+/** The tree node(s) of the scanned elements, children recursively. */
+const nodeOf = (element: ScanElement): CanonicalHtmlNode => ({
+	tag: element.tag,
+	writtenTag: element.tag,
+	attributes: element.attrs.map((attr): CanonicalHtmlAttr => ({ name: attr.name, value: attr.value, read: attr.kind === "static" ? null : attr.value })),
+	children: element.children.map(nodeOf),
+	line: element.line,
+	origin: element.origin,
+});
+
+/**
+ * The direct transformation: a Vue template's text -> the canonical HTML tree
+ * (§2.6). Text is discarded; when the text holds no tag, `canonical` is `null` and
+ * the reason is in `diagnostics`. The relations come from the SAME call.
+ */
+export function vueHtmlToCanonicalTree(
+	sourceText: string,
+	fileName?: string,
+): NormalizeResult<CanonicalHtmlTree | null> & { readonly relations: readonly Relation[] } {
+	const elements = scanElements(sourceText);
+	if (elements.length === 0) {
+		return { canonical: null, relations: [], diagnostics: ["no tag found in the given text"], meta: { fileName: fileName ?? null } };
+	}
+	const relations: Relation[] = [];
+	const collect = (element: ScanElement): void => {
+		relations.push(...elementRelationsOf(element));
+		element.children.forEach(collect);
+	};
+	elements.forEach(collect);
+	return { canonical: { roots: elements.map(nodeOf) }, relations, diagnostics: [], meta: { fileName: fileName ?? null } };
+}

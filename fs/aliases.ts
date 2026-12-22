@@ -1,14 +1,14 @@
 // IMPORT ALIASES AS PATH MAPPINGS. A project may declare aliases outside its
 // tsconfig (Biome-style): a bare import name and the folder it stands for. This
 // module turns that list — and the `paths` a tsconfig already holds — into ONE
-// table of pattern → candidate folders, spelled against the folder they are read
+// table of pattern → target folders, spelled against the folder they are read
 // from. Pure: data in, data out; no disk, no parser.
 import { isAbsolute, join } from "node:path";
 
 /** One alias as a project declares it: the bare name and the folder it stands for. */
 export type ImportAlias = { readonly name: string; readonly location: string };
 
-/** Pattern → candidate folders, the shape both a tsconfig and a resolver read. */
+/** Pattern → target folders, the shape both a tsconfig and a resolver read. */
 export type PathMappings = Record<string, string[]>;
 
 /** The part of a tsconfig this module reads: where its `paths` are anchored. */
@@ -71,7 +71,7 @@ export const tsconfigMappings = (tsconfig: TsconfigPaths | null | undefined, con
 
 /**
  * One mapping table from two: the pattern a caller already holds keeps its own
- * candidates first, a foreign pattern is appended, and a repeated target is kept
+ * targets first, a foreign pattern is appended, and a repeated target is kept
  * once. A resolver then takes the first target that names an existing file, so
  * no mapping silently shadows another.
  */

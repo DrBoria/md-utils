@@ -28,10 +28,29 @@ const order = (left: string, right: string): number => left.localeCompare(right)
 const sheetKeys = (run: SheetRun): readonly string[] => run.messages.map(keyOfMessage);
 
 /** How a run's messages read in a failure message: `path:line:code`, comma-separated. */
-const printedOf = (run: SheetRun): string =>
+const printedOf = (run: { readonly messages: readonly SheetMessage[] }): string =>
 	run.messages.length === 0
 		? "no message of the rule"
 		: run.messages.map((message) => `${placeOf(message.path, message.line ?? 0)}:${message.messageId ?? "text"}`).join(", ");
+
+/** The rule prefix of a key on a sheet that names the rule of its findings. */
+const rulePrefix = (rule: string | null | undefined): string => (rule === undefined || rule === null ? "" : `${rule}|`);
+
+/**
+ * The confidence a message text states, or `null` when it states none. The one
+ * sentence the uniqueness rules print names both records and every category:
+ * `` `app` repeats `canon` — score 0.64 (structure 0.80, …) ``, with `repeats a
+ * block of` for a part. The earlier spellings of the same number are still read.
+ */
+const statedConfidenceOf = (text: string): number | null => {
+        const match =
+                /^`\S+` repeats (?:a block of )?`\S+` — score (-?[0-9]+(?:\.[0-9]+)?) \([^)\n]+\)/m.exec(text) ??
+		/ — (-?[0-9]+(?:\.[0-9]+)?) \([0-9]+%\)\. A shared shape is worth extracting\.$/.exec(text);
+	if (match === null) return null;
+	const value = Number(match[1]);
+
+	return Number.isFinite(value) ? value : null;
+};
 
 /** One group message's answer: the message it matched, the disagreements and its index in the run. */
 interface GroupOutcome {
@@ -74,7 +93,7 @@ const groupShapeOf = (text: string): GroupShape | null => {
 			const dash = body.indexOf(" — ");
 			if (dash <= 0) return null;
 			for (const item of body.slice(dash + 3).split("; ")) {
-				if (!/^.*\s+\S+:[0-9]+\s*↔\s*\S+:[0-9]+$/.test(item.trim())) return null;
+				if (!/^.*\s+\S+:[0-9]+\s*↔\s*\S+:[0-9]+(?: \(score [0-9]+\.[0-9]+\))?$/.test(item.trim())) return null;
 			}
 			continue;
 		}
@@ -98,27 +117,28 @@ const groupShapeOf = (text: string): GroupShape | null => {
  * sits at the anchor's place, carries the group's code, and names every member
  * by file and line. The order of the members is not checked.
  */
-const holdGroup = (run: SheetRun, entry: SheetExpectation): GroupOutcome => {
+const holdGroup = (run: { readonly messages: readonly SheetMessage[] }, entry: SheetExpectation): GroupOutcome => {
 	const members = entry.members ?? [];
 	const where = placeOf(entry.path, entry.line ?? 0);
 	const demand = `expected exactly one \`${entry.code}\` message at ${where} listing ${String(members.length)} member(s), got`;
 	if (members.length === 0) {
 		return { message: undefined, missing: `${where}: ${demand} a sheet with no member`, found: [] };
 	}
-	const candidates = run.messages.filter(
+	const messages = run.messages.filter(
 		(message) =>
 			message.messageId === entry.code &&
 			message.path === entry.path &&
-			(entry.line === null || message.line === entry.line),
+			(entry.line === null || message.line === entry.line) &&
+			(entry.rule === undefined || message.ruleId === entry.rule),
 	);
-	if (candidates.length !== 1) {
+	if (messages.length !== 1) {
 		return {
 			message: undefined,
-			missing: `${where}: ${demand} ${String(candidates.length)} — the rule printed ${printedOf(run)}`,
+			missing: `${where}: ${demand} ${String(messages.length)} — the rule printed ${printedOf(run)}`,
 			found: [],
 		};
 	}
-	const [matched] = candidates;
+	const [matched] = messages;
 	if (matched === undefined) return { message: undefined, missing: `${where}: ${demand} none`, found: [] };
 
 	const text = matched.message;
@@ -138,41 +158,77 @@ const holdGroup = (run: SheetRun, entry: SheetExpectation): GroupOutcome => {
 	return { message: matched, missing: null, found };
 };
 
+/** Does one message answer one expectation? `rule` is compared only when the sheet names it. */
+const messageMatches = (message: SheetMessage, entry: SheetExpectation): boolean =>
+	message.path === entry.path &&
+	(entry.line === null || message.line === entry.line) &&
+	(message.messageId ?? message.message) === entry.code &&
+	(entry.rule === undefined || message.ruleId === entry.rule);
+
 /** Hold a run against what a sheet demands; a missing entry never becomes a pass. */
-const diffSheet = (run: SheetRun, expected: readonly SheetExpectation[]): SheetDiff => {
+const diffSheet = (run: { readonly messages: readonly SheetMessage[] }, expected: readonly SheetExpectation[]): SheetDiff => {
+	// A sheet that names the rule of its findings is a multi-rule sheet: every key
+	// carries the rule id, so two rules reporting the same place never collide.
+	const withRule = expected.some((entry) => entry.rule !== undefined);
+	const keyOfExpectation = (entry: SheetExpectation): string =>
+		withRule
+			? `${rulePrefix(entry.rule)}${keyOf(entry.path, entry.line, entry.code)}`
+			: keyOf(entry.path, entry.line, entry.code);
+	const keyOfRunMessage = (message: SheetMessage): string =>
+		withRule
+			? `${rulePrefix(message.ruleId)}${keyOf(message.path, message.line, message.messageId ?? message.message)}`
+			: keyOfMessage(message);
 	const unmatched = [...run.messages];
 	const missing: string[] = [];
 	const severityMismatch: string[] = [];
+	const confidenceMismatch: string[] = [];
 	const members: string[] = [];
 	for (const entry of expected) {
-		const key = keyOf(entry.path, entry.line, entry.code);
+		const key = keyOfExpectation(entry);
 		if (entry.members !== undefined) {
 			const outcome = holdGroup(run, entry);
 			if (outcome.message !== undefined) {
 				const at = unmatched.indexOf(outcome.message);
 				if (at >= 0) unmatched.splice(at, 1);
 				if (entry.severity !== undefined && outcome.message.severity !== entry.severity) severityMismatch.push(key);
+				if (entry.confidence !== undefined) {
+					const stated = statedConfidenceOf(outcome.message.message);
+					if (stated === null || Number(stated.toFixed(2)) !== Number(entry.confidence.toFixed(2))) {
+						confidenceMismatch.push(key);
+					}
+				}
 			}
 			if (outcome.missing !== null) missing.push(outcome.missing);
 			members.push(...outcome.found);
 			continue;
 		}
-		const index = unmatched.findIndex((message) => keyOfMessage(message) === key);
+		const index = unmatched.findIndex((message) => messageMatches(message, entry));
 		if (index === -1) {
 			missing.push(key);
 			continue;
 		}
 		const [matched] = unmatched.splice(index, 1);
-		if (entry.severity !== undefined && matched !== undefined && matched.severity !== entry.severity) severityMismatch.push(key);
+		if (matched === undefined) continue;
+		if (entry.severity !== undefined && matched.severity !== entry.severity) severityMismatch.push(key);
+		if (entry.confidence !== undefined) {
+			const stated = statedConfidenceOf(matched.message);
+			if (stated === null || Number(stated.toFixed(2)) !== Number(entry.confidence.toFixed(2))) confidenceMismatch.push(key);
+		}
 	}
-	const unexpected = unmatched.map(keyOfMessage);
+	const unexpected = unmatched.map(keyOfRunMessage);
 	const found = [...members].sort(order);
 
 	return {
-		ok: missing.length === 0 && unexpected.length === 0 && severityMismatch.length === 0 && found.length === 0,
+		ok:
+			missing.length === 0 &&
+			unexpected.length === 0 &&
+			severityMismatch.length === 0 &&
+			confidenceMismatch.length === 0 &&
+			found.length === 0,
 		missing: missing.sort(order),
 		unexpected: unexpected.sort(order),
 		severityMismatch: severityMismatch.sort(order),
+		confidenceMismatch: confidenceMismatch.sort(order),
 		members: found,
 	};
 };

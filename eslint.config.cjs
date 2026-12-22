@@ -10,9 +10,14 @@ const tsParser = require("@typescript-eslint/parser");
 const importPlugin = require("eslint-plugin-import");
 const security = require("eslint-plugin-security");
 
-const entities = require("@md-code/entities-uniqueness").plugin;
-const components = require("@md-code/component-uniqueness").plugin;
-const utils = require("@md-code/utils-uniqueness").plugin;
+const { createSagaRule } = require("@md-code/eslint-plugin/rule/create-saga-rule");
+const { euPlugin } = require("@md-code/entities-uniqueness");
+const { cuPlugin } = require("@md-code/component-uniqueness");
+const { uuPlugin } = require("@md-code/utils-uniqueness");
+
+const entitiesRule = createSagaRule(euPlugin);
+const componentsRule = createSagaRule(cuPlugin);
+const utilsRule = createSagaRule(uuPlugin);
 
 // These presets still ship legacy string configs only; FlatCompat translates them.
 const compat = new FlatCompat({
@@ -159,9 +164,9 @@ module.exports = [
 	},
 	{
 		plugins: {
-			"md-code-entities": entities,
-			"md-code-components": components,
-			"md-code-utils": utils,
+			"md-code-entities": { rules: { "entities-uniqueness": entitiesRule } },
+			"md-code-components": { rules: { "component-uniqueness": componentsRule } },
+			"md-code-utils": { rules: { "utils-uniqueness": utilsRule } },
 		},
 		rules: {
 			"md-code-entities/entities-uniqueness": "error",

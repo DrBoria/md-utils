@@ -310,8 +310,8 @@ const nearestOtherConfigOf = (fileName: string, skip: string): string | null => 
 	const skipped = new Set(skip.split("\n").filter((entry) => entry !== ""));
 	let dir = dirname(fileName);
 	for (;;) {
-		const candidate = join(dir, "tsconfig.json");
-		if (existsSync(candidate) && !skipped.has(realpathOrGiven(candidate))) return candidate;
+		const probe = join(dir, "tsconfig.json");
+		if (existsSync(probe) && !skipped.has(realpathOrGiven(probe))) return probe;
 		const parent = dirname(dir);
 		if (parent === dir) return null;
 		dir = parent;
@@ -386,6 +386,21 @@ export const compilerOptionsOf = ({ tsconfig = null, aliases = [], root = "", fi
 	const { JsxEmit, ModuleKind, ModuleResolutionKind, ScriptTarget } = ts;
 
 	return withAliases({ allowJs: true, jsx: JsxEmit.Preserve, module: ModuleKind.ESNext, moduleResolution: ModuleResolutionKind.Bundler, target: ScriptTarget.ESNext, skipLibCheck: true }, aliases, root);
+};
+
+/**
+ * The source extensions a project's compiler options admit: TypeScript's own
+ * extension vocabulary, driven by the tsconfig alone (§1.3 "Ban: no lists in
+ * code"). A TS project always takes `.ts`/`.tsx` and the `.mts`/`.cts`
+ * module-format spellings TypeScript compiles in any TS project; the JS family
+ * joins only when `allowJs` is on. No project-specific list lives here — the
+ * options are the project's answer.
+ */
+export const extensionsOf = (options: TypeScript.CompilerOptions): readonly string[] => {
+	const extensions: string[] = [".ts", ".tsx", ".mts", ".cts"];
+	if (options.allowJs === true) extensions.push(".js", ".jsx");
+
+	return extensions;
 };
 
 /**
