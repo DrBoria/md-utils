@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Nothing yet._
 
+## [0.0.5] - 2026-12-22
+
+### Changed
+
+- Shared analyzer utilities and evidence scoring used by `@md-code/eslint-plugin`, `@md-code/entities-uniqueness`, `@md-code/utils-uniqueness`, `@md-code/follow-architecture` and `@md-code/component-uniqueness`.
+
 ## [0.0.4] - 2026-11-30
 
 ### Fixed
