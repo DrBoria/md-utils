@@ -673,10 +673,48 @@ const declaredNamesOf = (ts: Parser, fn: FunctionNode): readonly DeclaredNameIr[
 	return out;
 };
 
-/** The named (or first) function of the file: top-level declarations first, then a walk. */
-const findFunction = (file: TypeScript.SourceFile, wantedName?: string): FunctionNode | null => {
+/**
+ * The named (or first) function of the file: top-level declarations first, then a
+ * walk. One file can declare the same name twice, so every matching function is
+ * collected in source order and `options.occurrence` / `options.lineStart` pick
+ * WHICH one the codec normalizes — the same occurrence rule as the entity codec;
+ * no option keeps the first-match default.
+ */
+const findFunction = (
+	file: TypeScript.SourceFile,
+	wantedName?: string,
+	selection?: { readonly occurrence?: number | undefined; readonly lineStart?: number | undefined },
+): FunctionNode | null => {
 	const ts = loadParser();
 	const matches = (fn: TypeScript.FunctionLike): boolean => wantedName === undefined || nameOfFunction(fn) === wantedName;
+	const pick = (matching: FunctionNode[]): FunctionNode | null => {
+		if (selection?.lineStart !== undefined) {
+			return (
+				matching.find(
+					(candidate) =>
+						file.getLineAndCharacterOfPosition(candidate.getStart(file)).line === selection.lineStart,
+				) ?? null
+			);
+		}
+		const index = selection?.occurrence ?? 0;
+		return matching[index] ?? null;
+	};
+	// The select-by-occurrence branch comes FIRST: the top-level early-return below
+	// would hand the first top-level match and never see the occurrence the caller
+	// asked for. A name plus a selection collects every function that carries the
+	// name (source order, top level included) and selects by index or line.
+	if (wantedName !== undefined && selection !== undefined) {
+		const matching: FunctionNode[] = [];
+		const visit = (node: TypeScript.Node): void => {
+			if (isFunctionLike(node) && matches(node)) {
+				matching.push(node as FunctionNode);
+				return;
+			}
+			node.forEachChild(visit);
+		};
+		file.forEachChild(visit);
+		return pick(matching);
+	}
 	for (const stmt of file.statements) {
 		if (ts.isFunctionDeclaration(stmt) && matches(stmt)) return stmt;
 		if (ts.isVariableStatement(stmt)) {
@@ -1768,12 +1806,27 @@ export function tsFunctionToCanonicalIr(
 	sourceText: string,
 	fileName?: string,
 	functionName?: string,
+	options?: {
+		/**
+		 * WHICH declaration occurrence to normalize when one file declares the name
+		 * several times: 0-based among the functions that carry `functionName`, in
+		 * source order. `undefined` or omitted keeps the first-match default, so old
+		 * callers are untouched.
+		 */
+		readonly occurrence?: number | undefined;
+		/**
+		 * The 0-based declaration start line as the caller's declaration walker read
+		 * it (`NamedDeclaration.lineStart` minus 1). A line pin selects the matching
+		 * function by place and outranks `occurrence`.
+		 */
+		readonly lineStart?: number | undefined;
+	},
 ): NormalizeResult<CanonicalFunctionIR | null> & { readonly relations: readonly Relation[] } {
 	const ts = loadParser();
 	const scriptKind = fileName !== undefined && fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
 	const file = ts.createSourceFile(fileName ?? "source.ts", sourceText, ts.ScriptTarget.Latest, true, scriptKind);
 
-	const fn = findFunction(file, functionName);
+	const fn = findFunction(file, functionName, { occurrence: options?.occurrence, lineStart: options?.lineStart });
 	if (fn === null) {
 		return { canonical: null, relations: [], diagnostics: ["no function found in the given text"], meta: { fileName: fileName ?? null } };
 	}

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Nothing yet._
 
+## [0.1.0] - 2026-12-23
+
+### Changed
+
+- Entity and function codecs are occurrence-aware: `entityToCanonicalShape` and
+  `tsFunctionToCanonicalIr` accept `{ occurrence, lineStart }` so two same-named
+  declarations in one file normalize to their own lines instead of the first match.
+- Checker-synthesized and foreign (e.g. `RequestInit`) members no longer invent a
+  source line: a member not written in the probe file carries no `line`/`origin`.
+
 ## [0.0.5] - 2026-12-22
 
 ### Changed

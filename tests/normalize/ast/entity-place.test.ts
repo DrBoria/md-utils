@@ -23,7 +23,10 @@ describe("entityToCanonicalShape: member places", () => {
 		const members = result.canonical?.members ?? [];
 		expect(members.map((member) => member.name)).toEqual(["a", "b", "c"]);
 		expect(members.every((member) => member.line === 7)).toBe(true);
-		expect(members.every((member) => member.origin.line === 7)).toBe(true);
+		// A member the source wrote carries its own origin; only a checker-
+		// synthesized member is placeless. Here every member is declared, so the
+		// origin must exist.
+		expect(members.every((member) => member.origin?.line === 7)).toBe(true);
 	});
 
 	it("keeps an object literal member's own line inside the record", () => {
@@ -36,7 +39,7 @@ describe("entityToCanonicalShape: member places", () => {
 		const result = entityToCanonicalShape(source, "p");
 		const member = result.canonical?.members.find((entry) => entry.name === "b");
 		expect(member?.line).toBe(2);
-		expect(member?.origin.line).toBe(2);
+		expect(member?.origin?.line).toBe(2);
 	});
 
 	it("keeps an interface member's own line", () => {
@@ -48,6 +51,27 @@ describe("entityToCanonicalShape: member places", () => {
 		const result = entityToCanonicalShape(source, "I");
 		const member = result.canonical?.members.find((entry) => entry.name === "x");
 		expect(member?.line).toBe(1);
-		expect(member?.origin.line).toBe(1);
+		expect(member?.origin?.line).toBe(1);
+	});
+
+	it("leaves a member declared in another source file placeless", () => {
+		// A member whose declaration lives in ANOTHER source file (here: the
+		// `RequestInit` members a spread-merged literal picks up from lib.dom):
+		// positions of such a declaration are positions of THAT file, read
+		// against this text they are garbage. The codec publishes no line and
+		// no origin for it (§5.0: a member the source did not write carries no
+		// place); the member written in the probe text keeps its own place.
+		const source = [
+			"declare const base: RequestInit;",
+			"const opts: RequestInit = { ...base, method: 'GET' };",
+		].join("\n");
+		const result = entityToCanonicalShape(source, "opts", "probe.ts");
+		const members = result.canonical?.members ?? [];
+		const written = members.find((member) => member.name === "method");
+		const foreign = members.filter((member) => member.name !== "method");
+		expect(written?.line).toBe(1);
+		expect(written?.origin?.line).toBe(1);
+		expect(foreign.length).toBeGreaterThan(0);
+		expect(foreign.every((member) => member.line === undefined && member.origin === undefined)).toBe(true);
 	});
 });

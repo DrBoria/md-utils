@@ -60,9 +60,14 @@ export interface CanonicalPropertyMember {
 	readonly type: string;
 	/** The runtime literal of an object-literal/enum member, when it is a literal (§6 item 12). */
 	readonly value?: string | number | boolean | null;
-	readonly line: number;
-	/** The span of the member NAME as written (0-based, end exclusive). */
-	readonly origin: OriginSpan;
+	/** The member's own place (0-based line). ABSENT for a member the type
+	 * checker synthesized — a mapped-type or computed key has no written
+	 * name, and the codec never invents a line for it (§5.0: a member the
+	 * source did not write carries no place). */
+	readonly line?: number;
+	/** The span of the member NAME as written (0-based, end exclusive). Absent
+	 * with `line`. */
+	readonly origin?: OriginSpan;
 }
 
 export interface CanonicalMethodMember {
@@ -73,9 +78,12 @@ export interface CanonicalMethodMember {
 	readonly params: readonly CanonicalMethodParam[];
 	/** The return type as written; `"void"` when the source gave none. */
 	readonly returnType: string;
-	readonly line: number;
-	/** The span of the member NAME as written (0-based, end exclusive). */
-	readonly origin: OriginSpan;
+	/** The member's own place (0-based line). Absent for a checker-synthesized
+	 * member that has no written name (§5.0). */
+	readonly line?: number;
+	/** The span of the member NAME as written (0-based, end exclusive). Absent
+	 * with `line`. */
+	readonly origin?: OriginSpan;
 }
 
 export type CanonicalEntityMember = CanonicalPropertyMember | CanonicalMethodMember;
@@ -404,26 +412,42 @@ const declaredNameOf = (ts: Parser, node: TypeScript.Node): string => {
  * is given, otherwise the first entity-like declaration of the file (the same
  * "first piece of the text" reading as `tsFunctionToCanonicalIr` takes of a
  * function — a caller that needs a specific entity passes its name).
+ *
+ * One file can declare the same name TWICE (two `const fetchOptions = { … }` in
+ * one file — the localKey numbering of the declaration walker gives them
+ * `fetchOptions` and `fetchOptions#2`). `occurrence` selects WHICH of the matching
+ * declarations the codec normalizes: 0-based among the entities that carry `name`
+ * in source order, `undefined` (no occurrence asked) keeps the first-match default.
+ * A `startLine` pin (0-based line of the declaration start) selects by place and
+ * outranks the count: a caller that walks declarations already knows every
+ * occurrence's line.
  */
 const findEntity = (
 	ts: Parser,
 	sourceFile: TypeScript.SourceFile,
 	name: string | undefined,
+	occurrence?: number | undefined,
+	startLine?: number | undefined,
 ): TypeScript.Node | null => {
-	let found: TypeScript.Node | null = null;
-	const visit = (node: TypeScript.Node): void => {
-		if (found !== null) return;
+	const matching: TypeScript.Node[] = [];
+	const collect = (node: TypeScript.Node): void => {
 		if (isEntityNode(ts, node)) {
 			const declared = declaredNameOf(ts, node);
-			if (name === undefined || declared === name) {
-				found = node;
-				return;
-			}
+			if (name === undefined || declared === name) matching.push(node);
 		}
-		node.forEachChild(visit);
+		node.forEachChild(collect);
 	};
-	sourceFile.forEachChild(visit);
-	return found;
+	sourceFile.forEachChild(collect);
+	if (matching.length === 0) return null;
+	if (startLine !== undefined) {
+		const pinned = matching.find(
+			(candidate) => sourceFile.getLineAndCharacterOfPosition(candidate.getStart(sourceFile)).line === startLine,
+		);
+		return pinned ?? matching[0] ?? null;
+	}
+	const index = occurrence ?? 0;
+	if (index < 0 || index >= matching.length) return null;
+	return matching[index] ?? null;
 };
 
 // --- the heritage relations ----------------------------------------------------------------------
@@ -585,6 +609,7 @@ const checkerMembersOf = (
 	probeName: string,
 	node: TypeScript.Node,
 	chain: SourceChain | null,
+	selection?: { readonly occurrence?: number | undefined; readonly startLine?: number | undefined },
 ): readonly CanonicalEntityMember[] | null => {
 	try {
 		const options: TypeScript.CompilerOptions = {
@@ -611,7 +636,12 @@ const checkerMembersOf = (
 		// InTypeAlias expands an alias to its body (`_Opt<string>` -> `string | undefined`)
 		// so two spellings of one member type print the same type text.
 		const typeFlags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.InTypeAlias;
-		const entity = findEntity(ts, probeFile, declaredNameOf(ts, node));
+		// The checker parses its OWN copy of `sourceText`, so positions are NOT shared
+		// with the caller's parse; the entity is re-selected there by NAME plus the
+		// SAME selection the caller asked for (occurrence index and, when given, the
+		// 0-based start line — identical text, identical parse) — the name match alone
+		// would hand the FIRST declaration when a file declares the name twice.
+		const entity = findEntity(ts, probeFile, declaredNameOf(ts, node), selection?.occurrence, selection?.startLine);
 		if (entity === null) return null;
 		const type = ts.isTypeAliasDeclaration(entity)
 			? checker.getTypeFromTypeNode(entity.type)
@@ -667,19 +697,31 @@ const checkerMembersOf = (
 		for (const property of properties) {
 			const declaration = property.valueDeclaration ?? property.declarations?.[0];
 			const optional = (property.flags & ts.SymbolFlags.Optional) !== 0;
-			if (declaration === undefined) {
-				// A member the checker synthesized (mapped type, computed key): the
-				// checker's own name and type are all there is; no source line to
-				// point at, so the entity's own line stands for it.
-				const synthesizedLine = lineOf(probeFile, entity);
+			// A member whose declaration is NOT the probe file's own — a checker-
+			// synthesized member (mapped type, computed key, `declaration` is
+			// undefined) or a declaration written elsewhere (a `RequestInit`'s
+			// members resolve to lib.dom) — has no written place inside THIS
+			// text: positions of such a declaration are positions of ANOTHER
+			// source file and read against the probe file are garbage. The
+			// codec publishes NO line and NO origin for it (§5.0: a member the
+			// source did not write carries no place); the record's own members
+			// keep theirs, unchanged.
+			const ownDeclaration = declaration !== undefined && declaration.getSourceFile() === probeFile;
+			if (!ownDeclaration) {
 				members.push({
 					kind: "property",
 					name: property.getName(),
 					optional,
 					readonly: false,
-					type: sanitizeTypeText(checker.typeToString(checker.getTypeOfSymbol(property), undefined, typeFlags)),
-					line: synthesizedLine,
-					origin: { line: synthesizedLine },
+					type: sanitizeTypeText(
+						declaration === undefined
+							? checker.typeToString(checker.getTypeOfSymbol(property), undefined, typeFlags)
+							: checker.typeToString(
+									checker.getTypeOfSymbolAtLocation(property, declaration),
+									undefined,
+									typeFlags,
+								),
+					),
 				});
 				continue;
 			}
@@ -750,7 +792,8 @@ const syntaxMembersOf = (
 /**
  * §5.0 "Элемент вне записи": a member whose declaration lies outside the record's
  * own lines (`{ ...prev }` unfolding an interface declared elsewhere in the file)
- * takes the record's first line as its place.
+ * takes the record's first line as its place. A member the checker synthesized
+ * carries NO place at all and stays placeless — it never borrows a line.
  */
 const clampMemberPlaces = (
 	members: readonly CanonicalEntityMember[],
@@ -758,7 +801,7 @@ const clampMemberPlaces = (
 	lineEnd: number,
 ): readonly CanonicalEntityMember[] =>
 	members.map((member) =>
-		member.line < lineStart || member.line > lineEnd
+		member.line !== undefined && (member.line < lineStart || member.line > lineEnd)
 			? { ...member, line: lineStart, origin: { line: lineStart } }
 			: member,
 	);
@@ -766,7 +809,10 @@ const clampMemberPlaces = (
 /**
  * The direct transformation: source text -> the entity's normal form (§2.6). With a
  * `name` the declaration that carries it is normalized; without one, the first
- * entity-like declaration of the file. When the text holds no entity, `canonical`
+ * entity-like declaration of the file. `options.occurrence` (0-based among the
+ * matching declarations) or `options.lineStart` (0-based place, outranks the
+ * count) selects WHICH occurrence a file with the same name declared twice; with
+ * no option the first match stands. When the text holds no entity, `canonical`
  * is `null` and the reason is in `diagnostics`. The relations of the piece come
  * from the SAME call (§2.3 step 2): the `declare` relations of the declaration's
  * own heritage clause.
@@ -775,12 +821,28 @@ export function entityToCanonicalShape(
 	sourceText: string,
 	name?: string,
 	fileName?: string,
+	options?: {
+		/**
+		 * WHICH declaration occurrence to normalize when one file declares the name
+		 * several times: 0-based among the entities that carry `name`, in source
+		 * order. `undefined` or omitted keeps the first-match default, so old callers
+		 * are untouched.
+		 */
+		readonly occurrence?: number | undefined;
+		/**
+		 * The 0-based declaration start line as the caller's declaration walker read
+		 * it (`NamedDeclaration.lineStart` minus 1). A line pin selects the matching
+		 * declaration by place and outranks `occurrence`; it is how a runner with the
+		 * declaration in hand says "THIS one", not "the nth".
+		 */
+		readonly lineStart?: number | undefined;
+	},
 ): NormalizeResult<CanonicalEntityShape | null> & { readonly relations: readonly Relation[] } {
 	const ts = loadParser();
 	const scriptKind = fileName !== undefined && fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
 	const sourceFile = ts.createSourceFile(fileName ?? "entity-probe.ts", sourceText, ts.ScriptTarget.Latest, true, scriptKind);
 
-	const node = findEntity(ts, sourceFile, name);
+	const node = findEntity(ts, sourceFile, name, options?.occurrence, options?.lineStart);
 	if (node === null) {
 		return {
 			canonical: null,
@@ -806,8 +868,12 @@ export function entityToCanonicalShape(
 		? syntaxMembersOf(ts, sourceFile, node)
 		: ts.isTypeAliasDeclaration(node) && isMemberlessAliasBody(ts, node.type)
 			? []
-			: checkerMembersOf(ts, sourceText, fileName ?? "entity-probe.ts", node, { file: sourceFile, entityName }) ??
-				syntaxMembersOf(ts, sourceFile, node);
+			: checkerMembersOf(ts, sourceText, fileName ?? "entity-probe.ts", node, { file: sourceFile, entityName }, {
+					occurrence: options?.occurrence,
+					// The checker's parse of the SAME text reproduces the same lines,
+					// so the selected node's own start line pins it exactly there.
+					startLine: lineStart,
+				}) ?? syntaxMembersOf(ts, sourceFile, node);
 	const members = clampMemberPlaces(rawMembers, lineStart, lineEnd);
 	// The base names of the heritage clauses, written as the source wrote them. Only
 	// class and interface declarations carry heritage clauses.
