@@ -116,11 +116,13 @@ export interface Ident extends NodeBase {
 	readonly name: string;
 }
 
-/** A literal is stored by value; `raw` preserves how it was written (layer 1). */
+/** A literal is stored by value; `raw` preserves how it was written (layer 1).
+ * BigInt literals store their value as a decimal STRING: a `bigint` cannot survive
+ * `JSON.stringify` of the canonical form (`formHash` serializes it). */
 export interface Literal extends NodeBase {
 	readonly type: "Literal";
 	readonly family: "LITERAL";
-	readonly value: string | number | boolean | null | bigint;
+	readonly value: string | number | boolean | null;
 	readonly raw: string;
 }
 
@@ -1397,7 +1399,9 @@ class IrBuilder {
 		if (node.kind === ts.SyntaxKind.TrueKeyword) return { type: "Literal", family: "LITERAL", origin, value: true, raw };
 		if (node.kind === ts.SyntaxKind.FalseKeyword) return { type: "Literal", family: "LITERAL", origin, value: false, raw };
 		if (node.kind === ts.SyntaxKind.NullKeyword) return { type: "Literal", family: "LITERAL", origin, value: null, raw };
-		if (ts.isBigIntLiteral(node)) return { type: "Literal", family: "LITERAL", origin, value: BigInt(node.text), raw };
+		// TS keeps the trailing `n` in `.text` ("0n", "0x10n", "1_000n" — underscores
+		// already stripped by TS): drop the suffix, store a decimal string (JSON-safe).
+		if (ts.isBigIntLiteral(node)) return { type: "Literal", family: "LITERAL", origin, value: String(BigInt(node.text.slice(0, -1))), raw };
 		return { type: "Literal", family: "LITERAL", origin, value: raw, raw };
 	}
 
