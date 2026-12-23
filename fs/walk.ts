@@ -11,11 +11,11 @@ import type { WalkOptions } from "./types";
 
 // Absolute paths of every file under `dir` whose name ends with one of `exts`
 // (every file when `exts` is omitted), in depth-first `readdirSync` order.
-// Dot-entries and `ignoreDirs` folders are skipped unless `dot` asks for them,
-// and `skipDir` can drop a folder by the caller's own policy; a folder that
-// cannot be read contributes nothing (no throw) and is reported through
-// `onUnreadable` when given.
-const walk = (dir: string, { exts = [""], ignoreDirs = [], skipDir, dot = false, onUnreadable }: WalkOptions = {}): string[] => {
+// The walk visits EVERY entry — dot-entries included; only the caller's own
+// policy drops a folder: `ignoreDirs` by name, `skipDir` by its own predicate,
+// and `exts` by suffix. A folder that cannot be read contributes nothing
+// (no throw) and is reported through `onUnreadable` when given.
+const walk = (dir: string, { exts = [""], ignoreDirs = [], skipDir, onUnreadable }: WalkOptions = {}): string[] => {
 	const ignoreSet = new Set(ignoreDirs);
 	const out: string[] = [];
 	const visit = (d: string): void => {
@@ -28,7 +28,7 @@ const walk = (dir: string, { exts = [""], ignoreDirs = [], skipDir, dot = false,
 			return;
 		}
 		for (const entry of list) {
-			if ((!dot && entry.name.startsWith(".")) || ignoreSet.has(entry.name)) continue;
+			if (ignoreSet.has(entry.name)) continue;
 			const full = path.join(d, entry.name);
 			if (entry.isDirectory()) {
 				if (skipDir?.(full) === true) continue;

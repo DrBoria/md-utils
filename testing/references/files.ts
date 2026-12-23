@@ -20,7 +20,7 @@ import { relPosix, walk } from "@md-code/utils/fs";
  * into a linked folder.
  */
 const listFiles = (rootDir: string): readonly string[] =>
-	walk(rootDir, { dot: true })
+	walk(rootDir)
 		.map((file) => relPosix(rootDir, file))
 		.sort((left, right) => left.localeCompare(right));
 
@@ -62,7 +62,7 @@ const ignoresOfText = (text: string, out: Set<string>): void => {
  */
 const sheetIgnoresOf = (runDir: string): SheetIgnores => {
 	const patterns = new Set<string>();
-	for (const file of walk(runDir, { dot: true })) {
+	for (const file of walk(runDir)) {
 		if (basename(file) !== "eslint.config.cjs") continue;
 		ignoresOfText(readFileSync(file, "utf8"), patterns);
 	}

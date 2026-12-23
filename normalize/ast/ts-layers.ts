@@ -19,6 +19,28 @@ const loadParser = (): Parser => {
 };
 
 /**
+ * The ONE parser of the normalizers: the typescript package this package's own tree
+ * installs, loaded lazily by `@md-code/utils/normalize/runtime`. Every node read here
+ * carries its parser's numeric SyntaxKind, so a caller that hands a node of ANOTHER
+ * typescript instance (the one a ts-morph build embeds, for example) gets a kind no
+ * `is*` predicate of this parser matches and the walk silently finds nothing.
+ */
+export const tsParser = (): Parser => loadParser();
+
+/**
+ * Parse one text with THE parser: `createSourceFile` of `tsParser()`, with the same
+ * ScriptKind rule `tsModuleRelations` uses — a `.tsx` suffix is TSX, anything else TS.
+ * `fileName` names the source file (a caller passing its own file key gets its name in
+ * diagnostics); without one the codec's own default `source.ts` is used, as
+ * `tsFunctionToCanonicalIr` uses.
+ */
+export const parseTsSource = (sourceText: string, fileName?: string): TypeScript.SourceFile => {
+	const ts = loadParser();
+	const scriptKind = fileName !== undefined && fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+	return ts.createSourceFile(fileName ?? "source.ts", sourceText, ts.ScriptTarget.Latest, true, scriptKind);
+};
+
+/**
  * One named declaration of a file — the piece rule of §2.6: every declaration statement
  * and every variable declarator at any nesting level is a piece. `node` is the declaration
  * node itself (`VariableDeclaration` for every `const/let/var` piece, the declaration

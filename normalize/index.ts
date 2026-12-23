@@ -81,7 +81,7 @@ export type {
 export { tsFunctionToCanonicalIr, tsModuleRelations } from "./ast/ts-canonical-ir";
 export { kindCloseness } from "./ast/kind-closeness";
 export type { NamedDeclaration } from "./ast/ts-layers";
-export { layer1KindOf, namedDeclarationsOf, primitiveValueOf } from "./ast/ts-layers";
+export { layer1KindOf, namedDeclarationsOf, parseTsSource, primitiveValueOf, tsParser } from "./ast/ts-layers";
 export type {
   CanonicalMethodParam,
   CanonicalPropertyMember,

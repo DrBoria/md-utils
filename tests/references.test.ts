@@ -72,7 +72,6 @@ const folderIsGone = (dir: string): boolean => {
 	walk(dir, {
 		exts: [""],
 		ignoreDirs: [],
-		dot: true,
 		onUnreadable: () => {
 			unreadable = true;
 		},
@@ -83,7 +82,7 @@ const folderIsGone = (dir: string): boolean => {
 
 /** True when a walk of the file's own folder finds it. */
 const fileIsThere = (file: string): boolean =>
-	walk(path.dirname(file), { exts: [path.extname(file)], ignoreDirs: [], dot: true }).includes(file);
+	walk(path.dirname(file), { exts: [path.extname(file)], ignoreDirs: [] }).includes(file);
 
 interface CaseInput {
 	sheetDir: string;

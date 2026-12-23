@@ -14,10 +14,6 @@ type WalkOptions = {
 	// Return true to skip one directory (absolute path): the caller's own
 	// policy, e.g. a folder its project config ignores.
 	skipDir?: (dir: string) => boolean;
-	// Visit dot-entries too. A dot directory usually holds tooling, not source,
-	// so the default skips them; a caller whose scan scope lists such folders by
-	// name opts back in.
-	dot?: boolean;
 	// Called for a folder the walk could not read, instead of dropping it in
 	// silence: a short file list must never look like a complete one.
 	onUnreadable?: (dir: string, error: unknown) => void;

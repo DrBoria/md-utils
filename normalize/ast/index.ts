@@ -56,4 +56,4 @@ export { entityToCanonicalShape } from "./entity";
 
 export type { Layer1Kind } from "../types";
 export type { NamedDeclaration } from "./ts-layers";
-export { layer1KindOf, namedDeclarationsOf, primitiveValueOf } from "./ts-layers";
+export { layer1KindOf, namedDeclarationsOf, parseTsSource, primitiveValueOf, tsParser } from "./ts-layers";
